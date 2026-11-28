@@ -25,8 +25,8 @@ Assistant like any other sensor's, to chart or to replay a night afterwards.
 
 ### With the Marketplace
 
-1. Open Settings › Marketplace, choose Add from link and paste `https://github.com/jesmak/aurora_finland`
-2. Open Aurora Finland in the Marketplace and choose Install
+1. Open Settings › Marketplace and search for Aurora Finland
+2. Open it and choose Install
 3. Restart Home Assistant
 4. Add the integration in Settings › Devices & services, and choose a place
 
@@ -289,6 +289,6 @@ MIT, see [LICENSE](LICENSE). FMI's data is licensed under CC BY 4.0, see [Data](
 [release-date-shield]: https://img.shields.io/github/release-date/jesmak/aurora_finland?style=for-the-badge
 [releases]: https://github.com/jesmak/aurora_finland/releases
 [downloads-shield]: https://img.shields.io/github/downloads/jesmak/aurora_finland/total.svg?style=for-the-badge
-[marketplace-shield]: https://img.shields.io/badge/Marketplace-Custom-orange.svg?style=for-the-badge
+[marketplace-shield]: https://img.shields.io/badge/Marketplace-Default-green.svg?style=for-the-badge
 [marketplace]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=jesmak&repository=aurora_finland&category=integration
 [license-shield]: https://img.shields.io/github/license/jesmak/aurora_finland.svg?style=for-the-badge
