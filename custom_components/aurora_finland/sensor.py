@@ -103,6 +103,7 @@ class VisibilitySensor(_Sensor):
             "dark_start": start.isoformat() if start else None,
             "dark_end": end.isoformat() if end else None,
             "next_hour": self.coordinator.data.next_hour,
+            "next_hour_level": self.coordinator.data.next_hour_level,
             # The place, so the card can draw it among the stations.
             "latitude": self.coordinator.latitude,
             "longitude": self.coordinator.longitude,

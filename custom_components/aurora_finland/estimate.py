@@ -15,7 +15,7 @@ from astral import Observer
 from astral.sun import dawn, dusk, elevation
 from homeassistant.util.location import distance
 
-from .feeds import Activity, KpPeriod, RIndex
+from .feeds import ACTIVITY_LEVELS, Activity, KpPeriod, RIndex
 
 UNLIKELY = "unlikely"
 POSSIBLE = "possible"
@@ -86,24 +86,24 @@ def visibility(stations: dict[str, RIndex], latitude: float, longitude: float) -
     return Visibility(level, view, round(angle) if angle is not None else None, round(lower, 2) if lower is not None else None)
 
 
-def next_hour(stations: dict[str, RIndex], activity: dict[str, Activity], latitude: float) -> float | None:
-    """FMI's forecast of the most activity in the next hour, from the RX of the stations the estimate weighs, weighted
-    the same way. None when either station has no forecast."""
+def next_hour(stations: dict[str, RIndex], activity: dict[str, Activity], latitude: float) -> tuple[float | None, str | None]:
+    """FMI's forecast of the most activity in the next hour, from the RX of the stations the estimate weighs: the number
+    weighted the same way, and the higher of their levels. None when either station has no forecast."""
     south, north = _around([station for station in stations.values() if station.value is not None], latitude)
-    if south is None and north is None:
-        return None
-    forecasts: list[float] = []
-    for station in (south, north):
-        found = activity.get(station.code) if station else None
-        if station and (found is None or found.next_hour_max is None):
-            return None
-        if found and found.next_hour_max is not None:
-            forecasts.append(found.next_hour_max)
+    around = [station for station in (south, north) if station]
+    forecasts = [activity[station.code] for station in around if station.code in activity]
+    if not around or len(forecasts) < len(around):
+        return None, None
+    values = [forecast.next_hour_max for forecast in forecasts if forecast.next_hour_max is not None]
+    levels = [forecast.next_hour_level for forecast in forecasts if forecast.next_hour_level is not None]
+    level = max(levels, key=ACTIVITY_LEVELS.index) if len(levels) == len(around) else None
+    if len(values) < len(around):
+        return None, level
     if south is None or north is None:
         # Beyond the outermost station, it is the best there is.
-        return forecasts[0]
+        return values[0], level
     weight = (latitude - south.latitude) / (north.latitude - south.latitude)
-    return round((1 - weight) * forecasts[0] + weight * forecasts[1], 1)
+    return round((1 - weight) * values[0] + weight * values[1], 1), level
 
 
 def _around(readings: list[RIndex], latitude: float) -> tuple[RIndex | None, RIndex | None]:

@@ -11,6 +11,11 @@ class FeedError(Exception):
     """A file couldn't be fetched, or it wasn't what it should be."""
 
 
+# FMI's levels of geomagnetic activity, the lowest first. Each station has limits of its own, so the same RX can be a
+# higher level in the south than in the north.
+ACTIVITY_LEVELS = ("low", "increased", "moderate", "high", "very_high")
+
+
 @dataclass(frozen=True)
 class RIndex:
     """One station's R-index: the magnetic field's variation over the last ten minutes."""
@@ -30,18 +35,17 @@ class RIndex:
 class Activity:
     """One station's RX: geomagnetic activity in the past hour, and the most expected in the next."""
 
-    code: str
     name: str
-    time: datetime | None
     past_hour: float | None
     next_hour_max: float | None
+    # FMI's own level for that, one of ACTIVITY_LEVELS.
+    next_hour_level: str | None = None
 
 
 @dataclass(frozen=True)
 class KpPeriod:
     start: datetime
     kp: float
-    observed: bool
 
 
 def parse_r_index(body: Any) -> dict[str, RIndex]:
@@ -73,11 +77,10 @@ def parse_rx(body: Any) -> dict[str, Activity]:
         if not isinstance(row, dict):
             continue
         stations[code] = Activity(
-            code=code,
             name=str(row.get("station") or code),
-            time=_time(row.get("time")),
             past_hour=_value(row.get("RX")),
             next_hour_max=_value(row.get("RXmax")),
+            next_hour_level=_level(row.get("RXmax")),
         )
     return stations
 
@@ -91,7 +94,7 @@ def parse_kp(body: Any) -> list[KpPeriod]:
             continue
         start, kp = _time(row.get("time_tag")), _number(row.get("kp"))
         if start is not None and kp is not None:
-            periods.append(KpPeriod(start, kp, row.get("observed") == "observed"))
+            periods.append(KpPeriod(start, kp))
     return periods
 
 
@@ -100,6 +103,11 @@ def _data(body: Any) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise FeedError("FMI's file has no stations")
     return data
+
+
+def _level(item: Any) -> str | None:
+    level = str(item.get("activity level")).lower().replace(" ", "_") if isinstance(item, dict) else None
+    return level if level in ACTIVITY_LEVELS else None
 
 
 def _value(item: Any) -> float | None:

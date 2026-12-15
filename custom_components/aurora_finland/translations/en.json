@@ -74,6 +74,16 @@
           },
           "next_hour": {
             "name": "Activity, next hour at most"
+          },
+          "next_hour_level": {
+            "name": "Activity level, next hour at most",
+            "state": {
+              "low": "Low",
+              "increased": "Increased",
+              "moderate": "Moderate",
+              "high": "High",
+              "very_high": "Very high"
+            }
           }
         }
       },

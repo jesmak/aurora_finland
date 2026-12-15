@@ -72,6 +72,8 @@ The visibility sensor's attributes:
 - `dark_start` and `dark_end`: the night going on now, or the next one, by that same darkness. Either is empty when
   the sun stays that low for more than three days, and both when no such night comes, as in the summer
 - `next_hour`: the highest RX FMI expects in the next hour at the stations around the place, weighed as for `ratio`
+- `next_hour_level`: FMI's level for that, `low`, `increased`, `moderate`, `high` or `very_high`, the higher one of the two
+  stations
 - `latitude` and `longitude`: the place, for the card's map
 
 The night runs from civil dusk to dawn, or from now when it is already past dusk. The Kp sensor carries the three
@@ -122,27 +124,29 @@ update after a restart, so a restart in the middle of an aurora doesn't announce
 ## Card
 
 <p>
-<img src="https://raw.githubusercontent.com/jesmak/aurora_finland/main/docs/images/card-light.png#gh-light-mode-only" width="400" alt="The card with the aurora likely and overhead, the sky with the aurora across it, tonight's clouds, Kp and next hour in three boxes, and the night's activity rising past the lower limit in the dark hours, with the cloud cover and Kp's peak">
-<img src="https://raw.githubusercontent.com/jesmak/aurora_finland/main/docs/images/card-dark.png#gh-dark-mode-only" width="400" alt="The card with the aurora likely and overhead, the sky with the aurora across it, tonight's clouds, Kp and next hour in three boxes, and the night's activity rising past the lower limit in the dark hours, with the cloud cover and Kp's peak">
-<img src="https://raw.githubusercontent.com/jesmak/aurora_finland/main/docs/images/card-map-light.png#gh-light-mode-only" width="400" alt="The card with the station map instead of the sky, the stations green from the north down to Mekrijärvi and Hankasalmi, Nurmijärvi yellow and Tartu faint, the place marked among them, tonight's facts in a list beside the map, and the timeline with its replay button">
-<img src="https://raw.githubusercontent.com/jesmak/aurora_finland/main/docs/images/card-map-dark.png#gh-dark-mode-only" width="400" alt="The card with the station map instead of the sky, the stations green from the north down to Mekrijärvi and Hankasalmi, Nurmijärvi yellow and Tartu faint, the place marked among them, tonight's facts in a list beside the map, and the timeline with its replay button">
+<img src="https://raw.githubusercontent.com/jesmak/aurora_finland/main/docs/images/card-light.png#gh-light-mode-only" width="400" alt="The card with the aurora likely and overhead, the sky with the aurora across it, tonight's clouds, Kp and next hour in three boxes beside it, and the night's activity rising past the lower limit in the dark hours, with the cloud cover and Kp's peak">
+<img src="https://raw.githubusercontent.com/jesmak/aurora_finland/main/docs/images/card-dark.png#gh-dark-mode-only" width="400" alt="The card with the aurora likely and overhead, the sky with the aurora across it, tonight's clouds, Kp and next hour in three boxes beside it, and the night's activity rising past the lower limit in the dark hours, with the cloud cover and Kp's peak">
+<img src="https://raw.githubusercontent.com/jesmak/aurora_finland/main/docs/images/card-map-light.png#gh-light-mode-only" width="400" alt="The card with the station map too, the stations green from the north down to Mekrijärvi and Hankasalmi, Nurmijärvi yellow and Tartu faint, the place marked among them, the sky over tonight's three boxes beside the map, and the timeline with its replay button">
+<img src="https://raw.githubusercontent.com/jesmak/aurora_finland/main/docs/images/card-map-dark.png#gh-dark-mode-only" width="400" alt="The card with the station map too, the stations green from the north down to Mekrijärvi and Hankasalmi, Nurmijärvi yellow and Tartu faint, the place marked among them, the sky over tonight's three boxes beside the map, and the timeline with its replay button">
 </p>
 
-The integration comes with a dashboard card for one place. It shows the visibility now and where to look, with the
-parts you choose under it.
+The integration comes with a dashboard card for one place. Its header has the visibility now, where to look and when it
+is dark, and the parts you choose are under it.
 
 - **Sky:** where to look, drawn on the sky seen from below, north at the top.
-- **Tonight:** the night's cloud cover and its clearest hour, the highest Kp and when, and the most activity FMI expects
-  in the next hour.
-- **Station map:** FMI's stations on a map of Finland, coloured by their R-index against their own lower limit. The
-  replay button plays the night from noon, or on from a moment held or paused at, so you can see how the activity
-  moved.
+- **Tonight:** the night's cloud cover and its clearest dark hour, the highest Kp and when, and the most activity FMI
+  expects in the next hour, as FMI's own level for it. When every dark hour is as cloudy, the clearest is a dash. In
+  the morning the figures are already of the coming night.
+- **Station map:** FMI's stations on a map of Finland, coloured by their R-index against their own lower limit, and the
+  place among them. Pointing at a station, or tapping it, shows its reading. The replay button plays the night from
+  noon, or on from a moment held or paused at.
 - **The night's timeline:** the activity over the place against the lower limit, from noon to eight the next morning,
-  with the dark hours shaded and the lower limit as a dashed line at 1. Before noon it shows the night just gone. The
-  night's cloud cover and Kp's peak can be drawn on it too. Moving over it shows the activity and the clouds at that
-  moment in a tooltip. Clicking it holds the whole card at that moment, the visibility, the sky and the map, until
-  you click Now, press Esc or click the hours still to come. While it is held, the map's stations show their readings
-  of that moment when you move over them. The place itself is on the map too.
+  with the dark hours shaded and the lower limit as a dashed line at 100 %. Before noon it shows the night just gone.
+  The night's cloud cover and Kp's peak can be drawn on it too.
+
+Pointing at the timeline shows the activity and the clouds at that moment. Clicking it holds the header, the sky and
+the map at that moment. The arrow keys move the moment ten minutes at a time. Now, Escape or a click on the hours still
+to come lets it go.
 
 The timeline comes from the visibility sensor's history in Home Assistant's recorder, and the map's replay from the
 stations' R-index sensors, so both fill in from the moment the integration is set up. The hours gone by in the cloud
@@ -155,27 +159,37 @@ itself, and the log says which line to add, change or remove.
 ### Card options
 
 The card has a visual editor. Add **Aurora Finland** from the card picker and choose the place's visibility sensor. The
-card finds the place's other sensors and its stations through it. The options can also be written by hand, and
-`height_mode`, `height` and `max_height` only by hand. In a sections view the layout tab sets the card's height. They
-are for where there is no layout tab, such as a masonry or panel view, or a stack or other card the card is inside,
-even in a sections view.
+card finds the place's other sensors and its stations through it. Every option but `height` is in the editor.
 
-| Name            | Type    | Description                                                                                                                                                                                                                                                                                                                | Default                                                                         |
-| --------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `type`          | string  | `custom:aurora-finland-card`                                                                                                                                                                                                                                                                                               | required                                                                        |
-| `entity`        | string  | A place's visibility sensor                                                                                                                                                                                                                                                                                                | required                                                                        |
-| `show_sky`      | boolean | Where to look, drawn on the sky                                                                                                                                                                                                                                                                                            | `true`                                                                          |
-| `show_tonight`  | boolean | Tonight's cloud cover, Kp and the next hour's activity                                                                                                                                                                                                                                                                     | `true`                                                                          |
-| `show_map`      | boolean | The station map, with the replay of the night                                                                                                                                                                                                                                                                              | `false`                                                                         |
-| `show_timeline` | boolean | The night's timeline                                                                                                                                                                                                                                                                                                       | `true`                                                                          |
-| `show_clouds`   | boolean | Tonight's cloud cover on the timeline, hour by hour                                                                                                                                                                                                                                                                        | `true`                                                                          |
-| `show_kp`       | boolean | Kp's peak on the timeline                                                                                                                                                                                                                                                                                                  | `true`                                                                          |
-| `height_mode`   | string  | How tall the card is. `auto` fits its content, `fixed` keeps it at `height`, `max` lets it grow up to `max_height`. The card is never held lower than its parts need. A height in grid rows, set in the layout tab of a sections view, is used instead                                                                     | `fixed` when `height` is set, `max` when only `max_height` is, otherwise `auto` |
-| `height`        | number  | The card's height in pixels, for `fixed`                                                                                                                                                                                                                                                                                   |                                                                                 |
-| `max_height`    | number  | The card's greatest height in pixels, for `max`                                                                                                                                                                                                                                                                            |                                                                                 |
-| `row_step`      | string  | How the card rounds its height on automatic rows in a sections view, with `height_mode` `auto` or `max`. `full` rounds it up to whole rows, so the cards under it stay on the rows. `half` rounds it up to half rows, which saves space but can leave the cards under it half a row off the rows of the sections beside it | `full`                                                                          |
+| Name                | Type    | Description                                                                                                                                       | Default                                   |
+| ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `type`              | string  | `custom:aurora-finland-card`                                                                                                                      | required                                  |
+| `layout`            | string  | `full` is the whole card. `line` is the visibility on one row, and a tap on it opens the whole card                                               | `full`                                    |
+| `title`             | string  | The card's title. A space hides it                                                                                                                | Aurora, in Home Assistant's language      |
+| `icon_mode`         | string  | `auto` is an icon by the visibility. `custom` is `icon`, and no icon without one                                                                  | `custom` with an `icon`, otherwise `auto` |
+| `icon`              | string  | An icon of your own, with `icon_mode: custom`                                                                                                     |                                           |
+| `entity`            | string  | A place's visibility sensor                                                                                                                       | required                                  |
+| `show_map`          | boolean | The station map, with the replay of the night                                                                                                     | `false`                                   |
+| `show_sky`          | boolean | Where to look, drawn on the sky                                                                                                                   | `true`                                    |
+| `show_tonight`      | boolean | The night's cloud cover and Kp, and the next hour's activity                                                                                      | `true`                                    |
+| `show_timeline`     | boolean | The night's timeline                                                                                                                              | `true`                                    |
+| `chart_rows`        | number  | The height of the timeline's chart in a sections view's rows, from 1 to 8                                                                         | `1`                                       |
+| `show_clouds`       | boolean | The night's cloud cover on the timeline, hour by hour                                                                                             | `true`                                    |
+| `show_kp`           | boolean | Kp's peak on the timeline                                                                                                                         | `true`                                    |
+| `height`            | number  | The card's height in pixels, for a dashboard fitted by the pixel. Never less than the parts need, and rounded up to whole rows in a sections view |                                           |
+| `tap_action`        | object  | What a tap on the visibility, or on one of tonight's figures, does, as a Home Assistant action on its sensor                                      | `more-info`                               |
+| `hold_action`       | object  | What holding one does                                                                                                                             | `none`                                    |
+| `double_tap_action` | object  | What a double tap on one does                                                                                                                     | `none`                                    |
 
-In a sections view the card takes a whole section, as the map and tonight's list need its width.
+### Sizes
+
+The card's height follows from its options, never from its width or the night's data, and is whole rows of a sections
+view. Only `height` outside a sections view is exact to the pixel. With the default options the card is 7 rows, and 8
+with the map. Without the timeline it is 5, or 6 with the map. Each row added with `chart_rows` adds one. In a sections
+view the card is one section wide, and never wider.
+
+With `layout: line` the card is one row, from 6 columns up. It has the visibility, and where to look or when it gets
+dark. A tap on it opens the whole card over it.
 
 ## Examples
 
@@ -203,6 +217,18 @@ actions:
           Look north, about {{ trigger.to_state.attributes.elevation }}° above the horizon.
         {% endif %}
 ```
+
+## Upgrading from 1.x
+
+The sensors, their history and the integration's settings carry over. The changes are in the card. A card with an option
+that is gone shows an error that names it until it is removed.
+
+- **`height_mode`, `max_height` and `row_step`** are gone. The card's height follows from its options, as
+  [Sizes](#sizes) says. Rows set for the card in the layout tab no longer change it. For a taller chart, set
+  `chart_rows`. `height` in pixels still works.
+- **The title no longer has the place's name.** With several places, give each card a `title`.
+- **The next hour is FMI's level for it**, such as Increased, instead of a number. The number is still in the
+  visibility sensor's `next_hour` attribute.
 
 ## Data
 

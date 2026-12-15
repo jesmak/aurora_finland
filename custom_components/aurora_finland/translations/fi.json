@@ -74,6 +74,16 @@
           },
           "next_hour": {
             "name": "Aktiivisuus, seuraava tunti enintään"
+          },
+          "next_hour_level": {
+            "name": "Aktiivisuustaso, seuraava tunti enintään",
+            "state": {
+              "low": "Matala",
+              "increased": "Kohonnut",
+              "moderate": "Kohtalainen",
+              "high": "Korkea",
+              "very_high": "Hyvin korkea"
+            }
           }
         }
       },

@@ -1,15 +1,20 @@
 {
     "common": {
         "name": "Aurora Finland",
-        "description": "The aurora's visibility at a place, tonight's clouds and Kp, and the night's activity",
+        "description": "The aurora's visibility at a place, tonight's clouds and Kp, and the night's activity"
+    },
+    "error": {
         "invalid_configuration": "Choose a visibility sensor of Aurora Finland",
-        "invalid_height": "Invalid height. height and max_height must be positive numbers of pixels, and height_mode auto, fixed or max.",
-        "invalid_row_step": "Invalid rounding. row_step must be full or half.",
+        "removed_options": "These options are gone and must be removed from the card. {options}. The card's height now follows from its other options.",
+        "invalid_layout": "layout must be full or line",
+        "invalid_icon_mode": "icon_mode must be auto or custom",
+        "invalid_chart_rows": "chart_rows must be a whole number from 1 to 8",
+        "invalid_height": "height must be a positive number of pixels",
         "unavailable": "The visibility estimate is unavailable"
     },
-    "header": {
-        "title": "Aurora · {name}",
-        "title_alone": "Aurora"
+    "card": {
+        "title": "Aurora",
+        "close": "Close"
     },
     "state": {
         "unlikely": "Unlikely",
@@ -17,11 +22,19 @@
         "likely": "Likely"
     },
     "view": {
-        "overhead": "Look up, the aurora is overhead",
-        "north": "Look north, about {elevation}° up",
+        "overhead": "Overhead, look up",
+        "north": "In the north, about {elevation}°",
         "not_visible": "Not visible from here"
     },
     "dark": {
+        "until": "dark until {end}",
+        "from": "dark from {start}",
+        "now": "dark now",
+        "light": "not dark tonight"
+    },
+    "line": {
+        "overhead": "Overhead",
+        "north": "In the north, {elevation}°",
         "until": "Dark until {end}",
         "from": "Dark from {start}",
         "now": "Dark",
@@ -34,55 +47,79 @@
         "west": "W"
     },
     "tonight": {
-        "clouds": "Clouds tonight",
-        "clouds_detail": "least {least} % at {time}",
-        "clearest": "Clearest",
-        "kp": "Kp tonight",
-        "kp_detail": "{start}–{end}",
-        "kp_peak": "Kp highest",
+        "clouds": "Clouds",
+        "clouds_tonight": "Clouds tonight",
+        "clouds_next": "Clouds tonight",
+        "clearest": "{least} % at {hour}",
+        "no_clearest": "clearest –",
+        "kp": "Highest Kp",
+        "kp_tonight": "Kp tonight",
+        "kp_next": "Kp tonight",
+        "kp_hours": "{start}–{end}",
         "next_hour": "Next hour",
-        "next_hour_detail": "activity at most"
+        "next_hour_long": "Next hour at most",
+        "at_most": "at most"
+    },
+    "level": {
+        "low": "Low",
+        "increased": "Increased",
+        "moderate": "Moderate",
+        "high": "High",
+        "very_high": "Very high"
     },
     "timeline": {
-        "title": "Activity against the lower limit",
-        "at": "{time} · {percent} %",
-        "activity": "activity / lower limit",
-        "limit": "lower limit",
-        "clouds": "cloud cover",
+        "tonight": "Tonight",
+        "last": "Last night",
+        "title": "activity against the lower limit",
+        "held": "activity {percent} % of the lower limit",
+        "activity": "activity",
+        "clouds": "clouds",
         "kp": "Kp's peak",
         "play": "Replay the night",
-        "pause": "Pause"
+        "pause": "Pause",
+        "now": "Now"
     },
     "map": {
-        "station": "{name}: R-index {value}, lower limit {lower}",
-        "place": "{name}: activity {percent} % of the lower limit"
+        "label": "The stations' activity on a map",
+        "station": "R-index {value}, lower limit {lower}",
+        "no_reading": "No reading",
+        "place": "Activity {percent} % of the lower limit"
     },
     "held": {
-        "at": "As it was at {time}",
-        "now": "Now",
+        "at": "as it was at {time}",
         "no_data": "No data"
     },
     "tip": {
         "time": "{time}",
         "activity": "Activity {percent} % of the lower limit",
-        "clouds": "Cloud cover {percent} %"
+        "clouds": "Cloud cover {percent} %",
+        "kp": "Kp {value}"
     },
     "editor": {
+        "layout": "Layout",
+        "layout_full": "Full",
+        "layout_line": "Line",
+        "title": "Title",
+        "title_helper": "Left empty, the title shown is Aurora. If a space is set as its content, the title is hidden.",
+        "icon_mode": "Icon choice",
+        "icon_mode_auto": "By the visibility",
+        "icon_mode_custom": "Custom icon",
+        "icon": "Icon",
+        "icon_helper": "Left empty, no icon is shown",
         "entity": "Visibility sensor",
         "entity_helper": "The place's visibility sensor, through which the card finds its other sensors",
-        "show_sky": "Sky",
-        "show_sky_helper": "Where to look, drawn on the sky",
-        "show_tonight": "Tonight",
-        "show_tonight_helper": "Tonight's cloud cover and Kp, and the next hour's activity",
+        "shown": "Details shown",
         "show_map": "Station map",
-        "show_map_helper": "The stations coloured by activity, with a replay of the night",
+        "show_sky": "The sky and where to look",
+        "show_tonight": "The night's clouds and Kp, and the next hour",
         "show_timeline": "The night's timeline",
-        "show_timeline_helper": "The activity from noon to eight in the morning",
+        "chart_rows": "Height of the timeline, in rows",
+        "chart_rows_helper": "Rows mean the rows of a sections view",
         "show_clouds": "Clouds on the timeline",
         "show_kp": "Kp's peak on the timeline",
-        "row_step": "Rounding in a sections view",
-        "row_step_helper": "With automatic row height, the card's height is rounded up to whole rows, or to half rows to save space.",
-        "row_step_full": "Whole rows",
-        "row_step_half": "Half rows"
+        "interactions": "Interactions",
+        "tap_action": "Tap",
+        "hold_action": "Hold",
+        "double_tap_action": "Double tap"
     }
 }
