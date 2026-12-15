@@ -1,15 +1,20 @@
 {
     "common": {
         "name": "Aurora Finland",
-        "description": "Revontulten näkyvyys paikassa, tämän yön pilvet ja Kp sekä yön aktiivisuus",
+        "description": "Revontulten näkyvyys paikassa, tämän yön pilvet ja Kp sekä yön aktiivisuus"
+    },
+    "error": {
         "invalid_configuration": "Valitse Aurora Finlandin näkyvyysarvio",
-        "invalid_height": "Virheellinen korkeus. Korkeuksien (height ja max_height) on oltava positiivisia lukuja pikseleinä, ja korkeustilan (height_mode) auto, fixed tai max.",
-        "invalid_row_step": "Virheellinen pyöristys. Pyöristyksen (row_step) on oltava full tai half.",
+        "removed_options": "Nämä asetukset on poistettu, ja ne on otettava pois kortilta. {options}. Kortin korkeus määräytyy nyt sen muista asetuksista.",
+        "invalid_layout": "Asettelun (layout) on oltava full tai line",
+        "invalid_icon_mode": "Kuvakkeen valinnan (icon_mode) on oltava auto tai custom",
+        "invalid_chart_rows": "Aikajanan korkeuden (chart_rows) on oltava kokonaisluku väliltä 1–8",
+        "invalid_height": "Korkeuden (height) on oltava positiivinen luku pikseleinä",
         "unavailable": "Näkyvyysarvio ei ole saatavilla"
     },
-    "header": {
-        "title": "Revontulet · {name}",
-        "title_alone": "Revontulet"
+    "card": {
+        "title": "Revontulet",
+        "close": "Sulje"
     },
     "state": {
         "unlikely": "Epätodennäköistä",
@@ -17,13 +22,21 @@
         "likely": "Todennäköistä"
     },
     "view": {
-        "overhead": "Katso ylös, revontulet ovat yläpuolella",
-        "north": "Katso pohjoiseen, noin {elevation}° korkeudelle",
+        "overhead": "Yläpuolella, katso ylös",
+        "north": "Pohjoisessa, noin {elevation}°",
         "not_visible": "Eivät näy täältä"
     },
     "dark": {
+        "until": "pimeää klo {end} asti",
+        "from": "pimeää klo {start} alkaen",
+        "now": "nyt on pimeää",
+        "light": "ei pimeää tänä yönä"
+    },
+    "line": {
+        "overhead": "Yläpuolella",
+        "north": "Pohjoisessa, {elevation}°",
         "until": "Pimeää klo {end} asti",
-        "from": "Pimeää klo {start} alkaen",
+        "from": "Pimeää klo {start}",
         "now": "Pimeää",
         "light": "Ei pimeää tänä yönä"
     },
@@ -34,55 +47,79 @@
         "west": "L"
     },
     "tonight": {
-        "clouds": "Pilviä yöllä",
-        "clouds_detail": "vähiten {least} %, klo {time}",
-        "clearest": "Selkein",
-        "kp": "Kp tänä yönä",
-        "kp_detail": "klo {start}–{end}",
-        "kp_peak": "Kp suurin",
+        "clouds": "Pilvet",
+        "clouds_tonight": "Pilvet tänä yönä",
+        "clouds_next": "Pilvet ensi yönä",
+        "clearest": "{least} % klo {hour}",
+        "no_clearest": "selkein –",
+        "kp": "Suurin Kp",
+        "kp_tonight": "Kp tänä yönä",
+        "kp_next": "Kp ensi yönä",
+        "kp_hours": "klo {start}–{end}",
         "next_hour": "Seuraava tunti",
-        "next_hour_detail": "aktiivisuus enintään"
+        "next_hour_long": "Enintään 1 h sisällä",
+        "at_most": "enintään"
+    },
+    "level": {
+        "low": "Matala",
+        "increased": "Kohonnut",
+        "moderate": "Kohtalainen",
+        "high": "Korkea",
+        "very_high": "Hyvin korkea"
     },
     "timeline": {
-        "title": "Aktiivisuus alarajaan verrattuna",
-        "at": "klo {time} · {percent} %",
-        "activity": "aktiivisuus / alaraja",
-        "limit": "alaraja",
-        "clouds": "pilvipeite",
+        "tonight": "Tämä yö",
+        "last": "Viime yö",
+        "title": "aktiivisuus alarajaan verrattuna",
+        "held": "aktiivisuus {percent} % alarajasta",
+        "activity": "aktiivisuus",
+        "clouds": "pilvet",
         "kp": "Kp-huippu",
         "play": "Toista yö",
-        "pause": "Pysäytä"
+        "pause": "Pysäytä",
+        "now": "Nyt"
     },
     "map": {
-        "station": "{name}: R-luku {value}, alaraja {lower}",
-        "place": "{name}: aktiivisuus {percent} % alarajasta"
+        "label": "Asemien aktiivisuus kartalla",
+        "station": "R-luku {value}, alaraja {lower}",
+        "no_reading": "Ei mittausta",
+        "place": "Aktiivisuus {percent} % alarajasta"
     },
     "held": {
-        "at": "Tilanne klo {time}",
-        "now": "Nyt",
+        "at": "tilanne klo {time}",
         "no_data": "Ei tietoa"
     },
     "tip": {
         "time": "klo {time}",
         "activity": "Aktiivisuus {percent} % alarajasta",
-        "clouds": "Pilvipeite {percent} %"
+        "clouds": "Pilvipeite {percent} %",
+        "kp": "Kp {value}"
     },
     "editor": {
+        "layout": "Asettelu",
+        "layout_full": "Täysi",
+        "layout_line": "Rivi",
+        "title": "Otsikko",
+        "title_helper": "Tyhjäksi jätettynä otsikkona näytetään Revontulet. Jos sisällöksi asetetaan välilyönti, otsikko piilotetaan.",
+        "icon_mode": "Kuvakkeen valinta",
+        "icon_mode_auto": "Näkyvyyden mukaan",
+        "icon_mode_custom": "Oma kuvake",
+        "icon": "Kuvake",
+        "icon_helper": "Tyhjäksi jätettynä kuvaketta ei näytetä",
         "entity": "Näkyvyysarvio",
         "entity_helper": "Paikan näkyvyysarvio, jonka kautta kortti löytää paikan muut sensorit",
-        "show_sky": "Taivas",
-        "show_sky_helper": "Mihin katsoa, piirrettynä taivaalle",
-        "show_tonight": "Tämä yö",
-        "show_tonight_helper": "Tämän yön pilvipeite ja Kp sekä seuraavan tunnin aktiivisuus",
+        "shown": "Näytettävät tiedot",
         "show_map": "Asemakartta",
-        "show_map_helper": "Asemat aktiivisuuden mukaan värjättyinä ja yön toisto",
+        "show_sky": "Taivas ja katselusuunta",
+        "show_tonight": "Yön pilvet ja Kp sekä seuraava tunti",
         "show_timeline": "Yön aikajana",
-        "show_timeline_helper": "Aktiivisuus keskipäivästä aamukahdeksaan",
+        "chart_rows": "Aikajanan korkeus riveinä",
+        "chart_rows_helper": "Riveillä tarkoitetaan osiot-näkymän rivejä",
         "show_clouds": "Pilvet aikajanalla",
         "show_kp": "Kp-huippu aikajanalla",
-        "row_step": "Pyöristys osioihin jaetussa näkymässä",
-        "row_step_helper": "Automaattisella rivikorkeudella kortin korkeus pyöristetään ylöspäin kokonaisiin riveihin, tai tilan säästämiseksi puolikkaisiin riveihin.",
-        "row_step_full": "Kokonaisiin riveihin",
-        "row_step_half": "Puolikkaisiin riveihin"
+        "interactions": "Toiminnot",
+        "tap_action": "Napautus",
+        "hold_action": "Pitkä painallus",
+        "double_tap_action": "Kaksoisnapautus"
     }
 }

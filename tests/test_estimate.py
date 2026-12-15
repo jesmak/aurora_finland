@@ -130,34 +130,41 @@ def test_no_night_at_midsummer() -> None:
 
 
 def forecasts(**values: float | None) -> dict[str, Activity]:
-    return {code: Activity(code, code, None, None, value) for code, value in values.items()}
+    return {code: Activity(code, None, value) for code, value in values.items()}
 
 
 def test_next_hour_is_weighted_like_the_estimate() -> None:
     # Nurmijärvi at 60.50° and Hankasalmi at 62.25° around the place at 61.06°: a third of the way north.
-    assert (
-        next_hour(
-            stations(),
-            forecasts(NUR=20, HAN=40),
-            LATITUDE,
-        )
-        == 26.4
-    )
+    assert next_hour(stations(), forecasts(NUR=20, HAN=40), LATITUDE)[0] == 26.4
 
 
 def test_next_hour_follows_the_stations_with_a_reading() -> None:
     # Without Hankasalmi's reading the estimate weighs Mekrijärvi, so the forecast is its too.
     # 20 + (80 − 20) × (61.06 − 60.50) / (62.77 − 60.50), to a tenth.
-    assert next_hour(stations(HAN=None), forecasts(NUR=20, HAN=40, MEK=80), LATITUDE) == 34.8
+    assert next_hour(stations(HAN=None), forecasts(NUR=20, HAN=40, MEK=80), LATITUDE)[0] == 34.8
 
 
 def test_no_next_hour_without_a_forecast_for_either_station() -> None:
-    assert next_hour(stations(), forecasts(NUR=20), LATITUDE) is None
-    assert next_hour(stations(), forecasts(NUR=20, HAN=None), LATITUDE) is None
+    assert next_hour(stations(), forecasts(NUR=20), LATITUDE) == (None, None)
+    assert next_hour(stations(), forecasts(NUR=20, HAN=None), LATITUDE) == (None, None)
 
 
 def test_next_hour_beyond_the_outermost_station() -> None:
-    assert next_hour(stations(), forecasts(KEV=55), 70.5) == 55
+    assert next_hour(stations(), forecasts(KEV=55), 70.5)[0] == 55
+
+
+@pytest.mark.parametrize(
+    ("south", "north", "level"),
+    [
+        ("increased", "low", "increased"),
+        ("low", "very_high", "very_high"),
+        ("high", "moderate", "high"),
+        ("low", None, None),
+    ],
+)
+def test_next_hour_has_the_higher_level(south: str, north: str | None, level: str | None) -> None:
+    activity = {"NUR": Activity("NUR", None, 20, south), "HAN": Activity("HAN", None, 40, north)}
+    assert next_hour(stations(), activity, LATITUDE)[1] == level
 
 
 def test_dark_hours_in_the_dark_start_at_the_evening() -> None:

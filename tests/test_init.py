@@ -38,6 +38,7 @@ async def test_setup(hass: HomeAssistant, feeds: AiohttpClientMocker) -> None:
     assert visibility.attributes["dark_start"].startswith("2026-01-15T15:")
     assert visibility.attributes["dark_end"].startswith("2026-01-16T05:")
     assert isinstance(visibility.attributes["next_hour"], float)
+    assert visibility.attributes["next_hour_level"] == "low"
     assert (visibility.attributes["latitude"], visibility.attributes["longitude"]) == (LATITUDE, LONGITUDE)
 
     kp = hass.states.get(entity_id(hass, "sensor", f"{entry.entry_id}_kp_tonight"))

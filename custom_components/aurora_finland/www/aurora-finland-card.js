@@ -1,4 +1,4 @@
-/*! aurora-finland-card 1.0.0 | MIT License */
+/*! aurora-finland-card 2.0.0 | MIT License */
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __decorateClass = (decorators, target, key, kind) => {
@@ -596,17 +596,411 @@ function r5(r6) {
   return n4({ ...r6, state: true, attribute: false });
 }
 
+// src/actions.ts
+var HOLD_MS = 500;
+var DOUBLE_TAP_MS = 250;
+function hasAction(action) {
+  return action !== void 0 && action.action !== "none";
+}
+function isTappable(config) {
+  return config.tap_action === void 0 || hasAction(config.tap_action) || hasAction(config.hold_action) || hasAction(config.double_tap_action);
+}
+var GestureDetector = class {
+  constructor(config, fire) {
+    this.config = config;
+    this.fire = fire;
+    this.held = false;
+  }
+  pointerDown(event) {
+    this.held = false;
+    clearTimeout(this.holdTimer);
+    if (event.button === 0 && hasAction(this.config()?.hold_action)) {
+      this.holdTimer = setTimeout(() => {
+        this.held = true;
+        this.fire("hold");
+      }, HOLD_MS);
+    }
+  }
+  pointerUp() {
+    clearTimeout(this.holdTimer);
+  }
+  click() {
+    if (this.held) {
+      this.held = false;
+      return;
+    }
+    if (!hasAction(this.config()?.double_tap_action)) {
+      this.fire("tap");
+      return;
+    }
+    if (this.tapTimer !== void 0) {
+      clearTimeout(this.tapTimer);
+      this.tapTimer = void 0;
+      this.fire("double_tap");
+      return;
+    }
+    this.tapTimer = setTimeout(() => {
+      this.tapTimer = void 0;
+      this.fire("tap");
+    }, DOUBLE_TAP_MS);
+  }
+  dispose() {
+    clearTimeout(this.holdTimer);
+    clearTimeout(this.tapTimer);
+    this.tapTimer = void 0;
+  }
+};
+
+// src/localize/languages/en.json
+var en_default = {
+  common: {
+    name: "Aurora Finland",
+    description: "The aurora's visibility at a place, tonight's clouds and Kp, and the night's activity"
+  },
+  error: {
+    invalid_configuration: "Choose a visibility sensor of Aurora Finland",
+    removed_options: "These options are gone and must be removed from the card. {options}. The card's height now follows from its other options.",
+    invalid_layout: "layout must be full or line",
+    invalid_icon_mode: "icon_mode must be auto or custom",
+    invalid_chart_rows: "chart_rows must be a whole number from 1 to 8",
+    invalid_height: "height must be a positive number of pixels",
+    unavailable: "The visibility estimate is unavailable"
+  },
+  card: {
+    title: "Aurora",
+    close: "Close"
+  },
+  state: {
+    unlikely: "Unlikely",
+    possible: "Possible",
+    likely: "Likely"
+  },
+  view: {
+    overhead: "Overhead, look up",
+    north: "In the north, about {elevation}\xB0",
+    not_visible: "Not visible from here"
+  },
+  dark: {
+    until: "dark until {end}",
+    from: "dark from {start}",
+    now: "dark now",
+    light: "not dark tonight"
+  },
+  line: {
+    overhead: "Overhead",
+    north: "In the north, {elevation}\xB0",
+    until: "Dark until {end}",
+    from: "Dark from {start}",
+    now: "Dark",
+    light: "Not dark tonight"
+  },
+  compass: {
+    north: "N",
+    east: "E",
+    south: "S",
+    west: "W"
+  },
+  tonight: {
+    clouds: "Clouds",
+    clouds_tonight: "Clouds tonight",
+    clouds_next: "Clouds tonight",
+    clearest: "{least} % at {hour}",
+    no_clearest: "clearest \u2013",
+    kp: "Highest Kp",
+    kp_tonight: "Kp tonight",
+    kp_next: "Kp tonight",
+    kp_hours: "{start}\u2013{end}",
+    next_hour: "Next hour",
+    next_hour_long: "Next hour at most",
+    at_most: "at most"
+  },
+  level: {
+    low: "Low",
+    increased: "Increased",
+    moderate: "Moderate",
+    high: "High",
+    very_high: "Very high"
+  },
+  timeline: {
+    tonight: "Tonight",
+    last: "Last night",
+    title: "activity against the lower limit",
+    held: "activity {percent} % of the lower limit",
+    activity: "activity",
+    clouds: "clouds",
+    kp: "Kp's peak",
+    play: "Replay the night",
+    pause: "Pause",
+    now: "Now"
+  },
+  map: {
+    label: "The stations' activity on a map",
+    station: "R-index {value}, lower limit {lower}",
+    no_reading: "No reading",
+    place: "Activity {percent} % of the lower limit"
+  },
+  held: {
+    at: "as it was at {time}",
+    no_data: "No data"
+  },
+  tip: {
+    time: "{time}",
+    activity: "Activity {percent} % of the lower limit",
+    clouds: "Cloud cover {percent} %",
+    kp: "Kp {value}"
+  },
+  editor: {
+    layout: "Layout",
+    layout_full: "Full",
+    layout_line: "Line",
+    title: "Title",
+    title_helper: "Left empty, the title shown is Aurora. If a space is set as its content, the title is hidden.",
+    icon_mode: "Icon choice",
+    icon_mode_auto: "By the visibility",
+    icon_mode_custom: "Custom icon",
+    icon: "Icon",
+    icon_helper: "Left empty, no icon is shown",
+    entity: "Visibility sensor",
+    entity_helper: "The place's visibility sensor, through which the card finds its other sensors",
+    shown: "Details shown",
+    show_map: "Station map",
+    show_sky: "The sky and where to look",
+    show_tonight: "The night's clouds and Kp, and the next hour",
+    show_timeline: "The night's timeline",
+    chart_rows: "Height of the timeline, in rows",
+    chart_rows_helper: "Rows mean the rows of a sections view",
+    show_clouds: "Clouds on the timeline",
+    show_kp: "Kp's peak on the timeline",
+    interactions: "Interactions",
+    tap_action: "Tap",
+    hold_action: "Hold",
+    double_tap_action: "Double tap"
+  }
+};
+
+// src/localize/languages/fi.json
+var fi_default = {
+  common: {
+    name: "Aurora Finland",
+    description: "Revontulten n\xE4kyvyys paikassa, t\xE4m\xE4n y\xF6n pilvet ja Kp sek\xE4 y\xF6n aktiivisuus"
+  },
+  error: {
+    invalid_configuration: "Valitse Aurora Finlandin n\xE4kyvyysarvio",
+    removed_options: "N\xE4m\xE4 asetukset on poistettu, ja ne on otettava pois kortilta. {options}. Kortin korkeus m\xE4\xE4r\xE4ytyy nyt sen muista asetuksista.",
+    invalid_layout: "Asettelun (layout) on oltava full tai line",
+    invalid_icon_mode: "Kuvakkeen valinnan (icon_mode) on oltava auto tai custom",
+    invalid_chart_rows: "Aikajanan korkeuden (chart_rows) on oltava kokonaisluku v\xE4lilt\xE4 1\u20138",
+    invalid_height: "Korkeuden (height) on oltava positiivinen luku pikselein\xE4",
+    unavailable: "N\xE4kyvyysarvio ei ole saatavilla"
+  },
+  card: {
+    title: "Revontulet",
+    close: "Sulje"
+  },
+  state: {
+    unlikely: "Ep\xE4todenn\xE4k\xF6ist\xE4",
+    possible: "Mahdollista",
+    likely: "Todenn\xE4k\xF6ist\xE4"
+  },
+  view: {
+    overhead: "Yl\xE4puolella, katso yl\xF6s",
+    north: "Pohjoisessa, noin {elevation}\xB0",
+    not_visible: "Eiv\xE4t n\xE4y t\xE4\xE4lt\xE4"
+  },
+  dark: {
+    until: "pime\xE4\xE4 klo {end} asti",
+    from: "pime\xE4\xE4 klo {start} alkaen",
+    now: "nyt on pime\xE4\xE4",
+    light: "ei pime\xE4\xE4 t\xE4n\xE4 y\xF6n\xE4"
+  },
+  line: {
+    overhead: "Yl\xE4puolella",
+    north: "Pohjoisessa, {elevation}\xB0",
+    until: "Pime\xE4\xE4 klo {end} asti",
+    from: "Pime\xE4\xE4 klo {start}",
+    now: "Pime\xE4\xE4",
+    light: "Ei pime\xE4\xE4 t\xE4n\xE4 y\xF6n\xE4"
+  },
+  compass: {
+    north: "P",
+    east: "I",
+    south: "E",
+    west: "L"
+  },
+  tonight: {
+    clouds: "Pilvet",
+    clouds_tonight: "Pilvet t\xE4n\xE4 y\xF6n\xE4",
+    clouds_next: "Pilvet ensi y\xF6n\xE4",
+    clearest: "{least} % klo {hour}",
+    no_clearest: "selkein \u2013",
+    kp: "Suurin Kp",
+    kp_tonight: "Kp t\xE4n\xE4 y\xF6n\xE4",
+    kp_next: "Kp ensi y\xF6n\xE4",
+    kp_hours: "klo {start}\u2013{end}",
+    next_hour: "Seuraava tunti",
+    next_hour_long: "Enint\xE4\xE4n 1 h sis\xE4ll\xE4",
+    at_most: "enint\xE4\xE4n"
+  },
+  level: {
+    low: "Matala",
+    increased: "Kohonnut",
+    moderate: "Kohtalainen",
+    high: "Korkea",
+    very_high: "Hyvin korkea"
+  },
+  timeline: {
+    tonight: "T\xE4m\xE4 y\xF6",
+    last: "Viime y\xF6",
+    title: "aktiivisuus alarajaan verrattuna",
+    held: "aktiivisuus {percent} % alarajasta",
+    activity: "aktiivisuus",
+    clouds: "pilvet",
+    kp: "Kp-huippu",
+    play: "Toista y\xF6",
+    pause: "Pys\xE4yt\xE4",
+    now: "Nyt"
+  },
+  map: {
+    label: "Asemien aktiivisuus kartalla",
+    station: "R-luku {value}, alaraja {lower}",
+    no_reading: "Ei mittausta",
+    place: "Aktiivisuus {percent} % alarajasta"
+  },
+  held: {
+    at: "tilanne klo {time}",
+    no_data: "Ei tietoa"
+  },
+  tip: {
+    time: "klo {time}",
+    activity: "Aktiivisuus {percent} % alarajasta",
+    clouds: "Pilvipeite {percent} %",
+    kp: "Kp {value}"
+  },
+  editor: {
+    layout: "Asettelu",
+    layout_full: "T\xE4ysi",
+    layout_line: "Rivi",
+    title: "Otsikko",
+    title_helper: "Tyhj\xE4ksi j\xE4tettyn\xE4 otsikkona n\xE4ytet\xE4\xE4n Revontulet. Jos sis\xE4ll\xF6ksi asetetaan v\xE4lily\xF6nti, otsikko piilotetaan.",
+    icon_mode: "Kuvakkeen valinta",
+    icon_mode_auto: "N\xE4kyvyyden mukaan",
+    icon_mode_custom: "Oma kuvake",
+    icon: "Kuvake",
+    icon_helper: "Tyhj\xE4ksi j\xE4tettyn\xE4 kuvaketta ei n\xE4ytet\xE4",
+    entity: "N\xE4kyvyysarvio",
+    entity_helper: "Paikan n\xE4kyvyysarvio, jonka kautta kortti l\xF6yt\xE4\xE4 paikan muut sensorit",
+    shown: "N\xE4ytett\xE4v\xE4t tiedot",
+    show_map: "Asemakartta",
+    show_sky: "Taivas ja katselusuunta",
+    show_tonight: "Y\xF6n pilvet ja Kp sek\xE4 seuraava tunti",
+    show_timeline: "Y\xF6n aikajana",
+    chart_rows: "Aikajanan korkeus rivein\xE4",
+    chart_rows_helper: "Riveill\xE4 tarkoitetaan osiot-n\xE4kym\xE4n rivej\xE4",
+    show_clouds: "Pilvet aikajanalla",
+    show_kp: "Kp-huippu aikajanalla",
+    interactions: "Toiminnot",
+    tap_action: "Napautus",
+    hold_action: "Pitk\xE4 painallus",
+    double_tap_action: "Kaksoisnapautus"
+  }
+};
+
+// src/localize/localize.ts
+var FILES = { "./languages/en.json": en_default, "./languages/fi.json": fi_default };
+var LANGUAGES = Object.fromEntries(
+  Object.entries(FILES).map(([path, table]) => [path.replace(/^.*\/|\.json$/g, "").toLowerCase(), table])
+);
+var LANGUAGE_CODES = Object.keys(LANGUAGES).sort();
+function translate(language, key) {
+  for (const code of languageCodes(language)) {
+    const text = read(LANGUAGES[code], key);
+    if (text !== void 0) {
+      return text;
+    }
+  }
+  return read(LANGUAGES.en, key) ?? key;
+}
+function languageCodes(language) {
+  const tag = (language ?? "en").trim().toLowerCase().replace(/_/g, "-");
+  const base = tag.split("-")[0];
+  return tag === base ? [base] : [tag, base];
+}
+function read(table, key) {
+  let value = table;
+  for (const part of key.split(".")) {
+    if (value === null || typeof value !== "object") {
+      return void 0;
+    }
+    value = value[part];
+  }
+  return typeof value === "string" ? value : void 0;
+}
+function browserLanguage() {
+  return document.documentElement.lang || navigator.language || "en";
+}
+
+// src/format.ts
+function languageOf(hass) {
+  return hass?.locale?.language ?? hass?.language ?? browserLanguage();
+}
+function zoneOf(hass) {
+  return hass?.locale?.time_zone === "server" ? hass.config?.time_zone : void 0;
+}
+var made = /* @__PURE__ */ new Map();
+function once(key, make) {
+  const known = made.get(key) ?? make();
+  made.set(key, known);
+  return known;
+}
+function cycle(format) {
+  switch (format) {
+    case "12":
+      return { hour12: true };
+    case "24":
+      return { hourCycle: "h23" };
+    case "system":
+      return new Intl.DateTimeFormat(void 0, { hour: "numeric" }).resolvedOptions().hour12 ? { hour12: true } : { hourCycle: "h23" };
+    default:
+      return {};
+  }
+}
+function formatTime(hass, at, minutes) {
+  const language = languageOf(hass);
+  const zone = zoneOf(hass);
+  const format = hass?.locale?.time_format;
+  return once(
+    `time|${language}|${zone}|${format}|${minutes}`,
+    () => new Intl.DateTimeFormat(language, {
+      hour: "numeric",
+      ...minutes ? { minute: "2-digit" } : {},
+      ...cycle(format),
+      timeZone: zone
+    })
+  ).format(at);
+}
+function formatClock(hass, at) {
+  return formatTime(hass, at, true);
+}
+function formatHour(hass, at) {
+  return formatTime(hass, at, false);
+}
+function formatNumber(hass, value, digits) {
+  const language = languageOf(hass);
+  return once(`number|${language}|${digits}`, () => new Intl.NumberFormat(language, { maximumFractionDigits: digits })).format(value);
+}
+
 // src/aurora.ts
 var DOMAIN = "aurora_finland";
 var WINDOW_START_HOUR = 12;
 var WINDOW_END_HOUR = 8;
+var HOUR_MS = 36e5;
 function visibilitySensors(hass) {
   return Object.values(hass.entities ?? {}).filter((entry) => entry?.platform === DOMAIN && entry.translation_key === "visibility").map((entry) => entry.entity_id).sort();
 }
 function placeSensors(hass, visibility) {
   const entries = Object.values(hass.entities ?? {}).filter((entry) => entry?.platform === DOMAIN);
   const place = hass.entities?.[visibility]?.device_id;
-  const sensors = { visibility, stations: [], complete: true };
+  const sensors = { visibility, stations: [], unplaced: [] };
   if (!place) {
     return sensors;
   }
@@ -628,7 +1022,7 @@ function placeSensors(hass, visibility) {
         const name = device?.name_by_user || device?.name || entry.entity_id;
         sensors.stations.push({ name, entity: entry.entity_id, latitude, longitude, lower });
       } else {
-        sensors.complete = false;
+        sensors.unplaced.push(entry.entity_id);
       }
     }
   }
@@ -677,6 +1071,10 @@ function nightsSeen(rows, current) {
 }
 function darkIn(nights, window2) {
   return nights.filter((night) => night.end > window2.start && night.start < window2.end).pop();
+}
+function nightOver(now, window2, visibility) {
+  const start = time(visibility?.attributes.dark_start);
+  return now >= window2.end || start !== void 0 && start >= window2.end;
 }
 function ratioSeries(rows, current) {
   const points = (rows ?? []).flatMap((row) => {
@@ -736,21 +1134,31 @@ function cloudHours(rows, current) {
   }
   return [...cover].map(([at, value]) => ({ at, cover: value })).sort((a3, b3) => a3.at - b3.at);
 }
+function clearestInDark(hours, night) {
+  const dark = night ? hours.filter((hour) => hour.at + HOUR_MS > night.start && hour.at < night.end) : [];
+  const covers = dark.map((hour) => hour.cover);
+  const least = Math.min(...covers);
+  return least < Math.max(...covers) ? dark.find((hour) => hour.cover === least) : void 0;
+}
 function offset(at, timeZone) {
   const { year, month, day, hour, minute, second } = clock(at, timeZone);
   return Date.UTC(year, month - 1, day, hour, minute, second) - Math.floor(at / 1e3) * 1e3;
 }
 function clock(at, timeZone) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric"
-  }).formatToParts(at);
+  const format = once(
+    `clock|${timeZone}`,
+    () => new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric"
+    })
+  );
+  const parts = format.formatToParts(at);
   const part = (type) => Number(parts.find((item) => item.type === type)?.value);
   return {
     year: part("year"),
@@ -762,328 +1170,79 @@ function clock(at, timeZone) {
   };
 }
 
-// src/localize/languages/en.json
-var en_default = {
-  common: {
-    name: "Aurora Finland",
-    description: "The aurora's visibility at a place, tonight's clouds and Kp, and the night's activity",
-    invalid_configuration: "Choose a visibility sensor of Aurora Finland",
-    invalid_height: "Invalid height. height and max_height must be positive numbers of pixels, and height_mode auto, fixed or max.",
-    invalid_row_step: "Invalid rounding. row_step must be full or half.",
-    unavailable: "The visibility estimate is unavailable"
-  },
-  header: {
-    title: "Aurora \xB7 {name}",
-    title_alone: "Aurora"
-  },
-  state: {
-    unlikely: "Unlikely",
-    possible: "Possible",
-    likely: "Likely"
-  },
-  view: {
-    overhead: "Look up, the aurora is overhead",
-    north: "Look north, about {elevation}\xB0 up",
-    not_visible: "Not visible from here"
-  },
-  dark: {
-    until: "Dark until {end}",
-    from: "Dark from {start}",
-    now: "Dark",
-    light: "Not dark tonight"
-  },
-  compass: {
-    north: "N",
-    east: "E",
-    south: "S",
-    west: "W"
-  },
-  tonight: {
-    clouds: "Clouds tonight",
-    clouds_detail: "least {least} % at {time}",
-    clearest: "Clearest",
-    kp: "Kp tonight",
-    kp_detail: "{start}\u2013{end}",
-    kp_peak: "Kp highest",
-    next_hour: "Next hour",
-    next_hour_detail: "activity at most"
-  },
-  timeline: {
-    title: "Activity against the lower limit",
-    at: "{time} \xB7 {percent} %",
-    activity: "activity / lower limit",
-    limit: "lower limit",
-    clouds: "cloud cover",
-    kp: "Kp's peak",
-    play: "Replay the night",
-    pause: "Pause"
-  },
-  map: {
-    station: "{name}: R-index {value}, lower limit {lower}",
-    place: "{name}: activity {percent} % of the lower limit"
-  },
-  held: {
-    at: "As it was at {time}",
-    now: "Now",
-    no_data: "No data"
-  },
-  tip: {
-    time: "{time}",
-    activity: "Activity {percent} % of the lower limit",
-    clouds: "Cloud cover {percent} %"
-  },
-  editor: {
-    entity: "Visibility sensor",
-    entity_helper: "The place's visibility sensor, through which the card finds its other sensors",
-    show_sky: "Sky",
-    show_sky_helper: "Where to look, drawn on the sky",
-    show_tonight: "Tonight",
-    show_tonight_helper: "Tonight's cloud cover and Kp, and the next hour's activity",
-    show_map: "Station map",
-    show_map_helper: "The stations coloured by activity, with a replay of the night",
-    show_timeline: "The night's timeline",
-    show_timeline_helper: "The activity from noon to eight in the morning",
-    show_clouds: "Clouds on the timeline",
-    show_kp: "Kp's peak on the timeline",
-    row_step: "Rounding in a sections view",
-    row_step_helper: "With automatic row height, the card's height is rounded up to whole rows, or to half rows to save space.",
-    row_step_full: "Whole rows",
-    row_step_half: "Half rows"
+// src/const.ts
+var CARD_VERSION = "2.0.0";
+
+// src/editor-parts.ts
+function helperOf(text, name) {
+  const key = `editor.${name}_helper`;
+  const helper = text(key);
+  return helper === key ? void 0 : helper;
+}
+function dropdown(name, values, text) {
+  return {
+    name,
+    required: true,
+    selector: { select: { mode: "dropdown", options: values.map((value) => ({ value, label: text(`editor.${name}_${value}`) })) } }
+  };
+}
+function layoutField(layouts, text) {
+  return dropdown("layout", layouts, text);
+}
+function interactionsSection() {
+  return {
+    type: "expandable",
+    name: "interactions",
+    flatten: true,
+    schema: [
+      { name: "tap_action", selector: { ui_action: { default_action: "more-info" } } },
+      { name: "hold_action", selector: { ui_action: { default_action: "none" } } },
+      { name: "double_tap_action", selector: { ui_action: { default_action: "none" } } }
+    ]
+  };
+}
+function shownField(offered, label) {
+  return {
+    name: "shown",
+    selector: { select: { multiple: true, mode: "list", options: offered.map((value) => ({ value, label: label(value) })) } }
+  };
+}
+var TYPING_MS = 350;
+function typedOnly(after, before, texts) {
+  const a3 = after ?? {};
+  const b3 = before ?? {};
+  const changed = [.../* @__PURE__ */ new Set([...Object.keys(a3), ...Object.keys(b3)])].filter((key) => JSON.stringify(a3[key]) !== JSON.stringify(b3[key]));
+  return changed.length > 0 && changed.every((key) => texts.includes(key));
+}
+var Typing = class {
+  constructor(host, send) {
+    this.send = send;
+    host.addEventListener("focusout", () => {
+      if (this.pending !== void 0) this.now();
+    });
+  }
+  /** A change made: a typed one waits, any other goes now. */
+  changed(typed) {
+    window.clearTimeout(this.pending);
+    if (typed) this.pending = window.setTimeout(() => this.now(), TYPING_MS);
+    else this.now();
+  }
+  now() {
+    window.clearTimeout(this.pending);
+    this.pending = void 0;
+    this.send();
   }
 };
-
-// src/localize/languages/fi.json
-var fi_default = {
-  common: {
-    name: "Aurora Finland",
-    description: "Revontulten n\xE4kyvyys paikassa, t\xE4m\xE4n y\xF6n pilvet ja Kp sek\xE4 y\xF6n aktiivisuus",
-    invalid_configuration: "Valitse Aurora Finlandin n\xE4kyvyysarvio",
-    invalid_height: "Virheellinen korkeus. Korkeuksien (height ja max_height) on oltava positiivisia lukuja pikselein\xE4, ja korkeustilan (height_mode) auto, fixed tai max.",
-    invalid_row_step: "Virheellinen py\xF6ristys. Py\xF6ristyksen (row_step) on oltava full tai half.",
-    unavailable: "N\xE4kyvyysarvio ei ole saatavilla"
-  },
-  header: {
-    title: "Revontulet \xB7 {name}",
-    title_alone: "Revontulet"
-  },
-  state: {
-    unlikely: "Ep\xE4todenn\xE4k\xF6ist\xE4",
-    possible: "Mahdollista",
-    likely: "Todenn\xE4k\xF6ist\xE4"
-  },
-  view: {
-    overhead: "Katso yl\xF6s, revontulet ovat yl\xE4puolella",
-    north: "Katso pohjoiseen, noin {elevation}\xB0 korkeudelle",
-    not_visible: "Eiv\xE4t n\xE4y t\xE4\xE4lt\xE4"
-  },
-  dark: {
-    until: "Pime\xE4\xE4 klo {end} asti",
-    from: "Pime\xE4\xE4 klo {start} alkaen",
-    now: "Pime\xE4\xE4",
-    light: "Ei pime\xE4\xE4 t\xE4n\xE4 y\xF6n\xE4"
-  },
-  compass: {
-    north: "P",
-    east: "I",
-    south: "E",
-    west: "L"
-  },
-  tonight: {
-    clouds: "Pilvi\xE4 y\xF6ll\xE4",
-    clouds_detail: "v\xE4hiten {least} %, klo {time}",
-    clearest: "Selkein",
-    kp: "Kp t\xE4n\xE4 y\xF6n\xE4",
-    kp_detail: "klo {start}\u2013{end}",
-    kp_peak: "Kp suurin",
-    next_hour: "Seuraava tunti",
-    next_hour_detail: "aktiivisuus enint\xE4\xE4n"
-  },
-  timeline: {
-    title: "Aktiivisuus alarajaan verrattuna",
-    at: "klo {time} \xB7 {percent} %",
-    activity: "aktiivisuus / alaraja",
-    limit: "alaraja",
-    clouds: "pilvipeite",
-    kp: "Kp-huippu",
-    play: "Toista y\xF6",
-    pause: "Pys\xE4yt\xE4"
-  },
-  map: {
-    station: "{name}: R-luku {value}, alaraja {lower}",
-    place: "{name}: aktiivisuus {percent} % alarajasta"
-  },
-  held: {
-    at: "Tilanne klo {time}",
-    now: "Nyt",
-    no_data: "Ei tietoa"
-  },
-  tip: {
-    time: "klo {time}",
-    activity: "Aktiivisuus {percent} % alarajasta",
-    clouds: "Pilvipeite {percent} %"
-  },
-  editor: {
-    entity: "N\xE4kyvyysarvio",
-    entity_helper: "Paikan n\xE4kyvyysarvio, jonka kautta kortti l\xF6yt\xE4\xE4 paikan muut sensorit",
-    show_sky: "Taivas",
-    show_sky_helper: "Mihin katsoa, piirrettyn\xE4 taivaalle",
-    show_tonight: "T\xE4m\xE4 y\xF6",
-    show_tonight_helper: "T\xE4m\xE4n y\xF6n pilvipeite ja Kp sek\xE4 seuraavan tunnin aktiivisuus",
-    show_map: "Asemakartta",
-    show_map_helper: "Asemat aktiivisuuden mukaan v\xE4rj\xE4ttyin\xE4 ja y\xF6n toisto",
-    show_timeline: "Y\xF6n aikajana",
-    show_timeline_helper: "Aktiivisuus keskip\xE4iv\xE4st\xE4 aamukahdeksaan",
-    show_clouds: "Pilvet aikajanalla",
-    show_kp: "Kp-huippu aikajanalla",
-    row_step: "Py\xF6ristys osioihin jaetussa n\xE4kym\xE4ss\xE4",
-    row_step_helper: "Automaattisella rivikorkeudella kortin korkeus py\xF6ristet\xE4\xE4n yl\xF6sp\xE4in kokonaisiin riveihin, tai tilan s\xE4\xE4st\xE4miseksi puolikkaisiin riveihin.",
-    row_step_full: "Kokonaisiin riveihin",
-    row_step_half: "Puolikkaisiin riveihin"
-  }
-};
-
-// src/localize/localize.ts
-var FILES = { "./languages/en.json": en_default, "./languages/fi.json": fi_default };
-var LANGUAGES = Object.fromEntries(
-  Object.entries(FILES).map(([path, table]) => [path.replace(/^.*\/|\.json$/g, "").toLowerCase(), table])
-);
-var LANGUAGE_CODES = Object.keys(LANGUAGES).sort();
-function translate(language, key) {
-  for (const code of languageCodes(language)) {
-    const text = read(LANGUAGES[code], key);
-    if (text !== void 0) {
-      return text;
-    }
-  }
-  return read(LANGUAGES.en, key) ?? key;
-}
-function languageCodes(language) {
-  const tag = (language ?? "en").trim().toLowerCase().replace(/_/g, "-");
-  const base = tag.split("-")[0];
-  return tag === base ? [base] : [tag, base];
-}
-function read(table, key) {
-  let value = table;
-  for (const part of key.split(".")) {
-    if (value === null || typeof value !== "object") {
-      return void 0;
-    }
-    value = value[part];
-  }
-  return typeof value === "string" ? value : void 0;
-}
-function browserLanguage() {
-  return document.documentElement.lang || navigator.language || "en";
-}
-
-// src/height.ts
-var HEIGHT_MODES = ["auto", "fixed", "max"];
-var pixels = (value) => value == null || typeof value === "number" && Number.isFinite(value) && value > 0;
-function validHeight(config) {
-  return (config.height_mode == null || HEIGHT_MODES.includes(config.height_mode)) && pixels(config.height) && pixels(config.max_height);
-}
-function heightMode(config) {
-  return config.height_mode ?? (config.height ? "fixed" : config.max_height ? "max" : "auto");
-}
-var ROW_HEIGHT = 56;
-var ROW_GAP = 8;
-function heightStyle(config, layout, minimum = 0) {
-  const rows = config.grid_options ? config.grid_options.rows : config.layout_options?.grid_rows;
-  if (layout === "grid" && typeof rows === "number") {
-    return "height: 100%";
-  }
-  const mode = heightMode(config);
-  if (mode === "fixed" && config.height) {
-    return `height: ${Math.max(config.height, minimum)}px`;
-  }
-  return mode === "max" && config.max_height ? `max-height: ${Math.max(config.max_height, minimum)}px` : "";
-}
-function gridMinRows(minimum) {
-  return Math.max(1, Math.ceil((minimum + ROW_GAP) / (ROW_HEIGHT + ROW_GAP)));
-}
-function heightCardSize(config, content, minimum = 0) {
-  const mode = heightMode(config);
-  if (mode === "fixed" && config.height) {
-    return Math.max(1, Math.round(Math.max(config.height, minimum) / 50));
-  }
-  return mode === "max" && config.max_height ? Math.max(1, Math.min(content, Math.round(Math.max(config.max_height, minimum) / 50))) : content;
-}
-
-// src/rows.ts
-var ROW_STEPS = ["full", "half"];
-var ROW_PX = 64;
-var ROW_GAP_PX = 8;
-function validRowStep(config) {
-  return config.row_step === void 0 || config.row_step === null || ROW_STEPS.includes(config.row_step);
-}
-var step = (config) => config.row_step === "half" ? ROW_PX / 2 : ROW_PX;
-var SLACK_PX = 0.01;
-function drawnScale(card) {
-  const layout = Number.parseFloat(getComputedStyle(card).width) || 0;
-  const drawn = card.getBoundingClientRect().width;
-  return layout > 0 && drawn > 0 ? drawn / layout : 1;
-}
-function filledHeight(content, config, limit = Infinity) {
-  return Math.min(Math.max(1, Math.ceil((content - SLACK_PX + ROW_GAP_PX) / step(config))) * step(config) - ROW_GAP_PX, limit);
-}
-function spareRoom(filled, content) {
-  return Math.max(0, Math.floor(filled - content + SLACK_PX));
-}
-function heldSpare(held, content) {
-  const spare = spareRoom(held, content);
-  return spare < ROW_PX ? spare : 0;
-}
-function fillLimit(config, layout, minimum = 0) {
-  const rows = config.grid_options ? config.grid_options.rows : config.layout_options?.grid_rows;
-  if (layout !== "grid" || typeof rows === "number") {
-    return 0;
-  }
-  const mode = heightMode(config);
-  if (mode === "fixed" && config.height) {
-    return 0;
-  }
-  if (mode !== "max" || !config.max_height) {
-    return Infinity;
-  }
-  const down = Math.floor((config.max_height + ROW_GAP_PX) / step(config)) * step(config) - ROW_GAP_PX;
-  return Math.max(down, filledHeight(minimum, config));
-}
-function filledStyle(config, layout, minimum, filled) {
-  const limit = fillLimit(config, layout, minimum);
-  if (!limit) {
-    return heightStyle(config, layout, minimum);
-  }
-  return [limit < Infinity && `max-height: ${limit}px`, filled && `min-height: ${filled}px`].filter(Boolean).join("; ");
-}
-function rowStepSchema(config, text) {
-  if (heightMode(config) === "fixed" && config.height) {
-    return [];
-  }
-  return [
-    {
-      name: "row_step",
-      selector: {
-        select: { mode: "dropdown", options: ROW_STEPS.map((value) => ({ value, label: text(`editor.row_step_${value}`) })) }
-      }
-    }
-  ];
-}
-function rowStepData(config) {
-  return { ...config, row_step: config.row_step ?? "full" };
-}
-function tidyRowStep(config) {
-  const tidied = { ...config };
-  if (tidied.row_step !== "half" || heightMode(tidied) === "fixed" && tidied.height) {
-    delete tidied.row_step;
-  }
-  return tidied;
-}
 
 // src/types.ts
+var LAYOUTS = ["full", "line"];
+var ICON_MODES = ["auto", "custom"];
+var CHART_ROWS = { least: 1, most: 8, preferred: 1 };
+var PARTS = ["show_map", "show_sky", "show_tonight", "show_timeline"];
 var DEFAULTS = {
+  show_map: false,
   show_sky: true,
   show_tonight: true,
-  show_map: false,
   show_timeline: true,
   show_clouds: true,
   show_kp: true
@@ -1092,27 +1251,17 @@ function shows(config, part) {
   const value = config?.[part];
   return typeof value === "boolean" ? value : DEFAULTS[part];
 }
+function iconModeOf(config) {
+  return config.icon_mode ?? (config.icon ? "custom" : "auto");
+}
 
 // src/editor.ts
-function schema(hass, config, text) {
-  const timeline = shows(config, "show_timeline");
-  return [
-    { name: "entity", required: true, selector: { entity: { include_entities: visibilitySensors(hass) } } },
-    { name: "show_sky", selector: { boolean: {} } },
-    { name: "show_tonight", selector: { boolean: {} } },
-    { name: "show_map", selector: { boolean: {} } },
-    { name: "show_timeline", selector: { boolean: {} } },
-    ...timeline ? [
-      { name: "show_clouds", selector: { boolean: {} } },
-      { name: "show_kp", selector: { boolean: {} } }
-    ] : [],
-    ...rowStepSchema(config, text)
-  ];
-}
+var FORM_DEFAULTS = { ...DEFAULTS, layout: "full", chart_rows: CHART_ROWS.preferred };
 var AuroraFinlandCardEditor = class extends i4 {
   constructor() {
     super(...arguments);
     this.config = { type: "custom:aurora-finland-card", entity: "" };
+    this.typing = new Typing(this, () => this.send());
   }
   setConfig(config) {
     this.config = { ...config };
@@ -1121,36 +1270,61 @@ var AuroraFinlandCardEditor = class extends i4 {
     if (!this.hass) {
       return A;
     }
-    return b2`
-            <ha-form
-                .hass=${this.hass}
-                .data=${{ ...DEFAULTS, ...rowStepData(this.config) }}
-                .schema=${schema(this.hass, this.config, (key) => this.text(key))}
-                .computeLabel=${(entry) => this.text(`editor.${entry.name}`)}
-                .computeHelper=${(entry) => this.helper(entry.name)}
-                @value-changed=${this.valueChanged}
-            ></ha-form>
-        `;
+    const shown = PARTS.filter((part) => shows(this.config, part));
+    return b2`<ha-form
+            .hass=${this.hass}
+            .data=${{ ...FORM_DEFAULTS, ...this.config, icon_mode: iconModeOf(this.config), shown }}
+            .schema=${this.schema(this.hass)}
+            .computeLabel=${(entry) => this.text(`editor.${entry.name}`)}
+            .computeHelper=${(entry) => helperOf((key) => this.text(key), entry.name)}
+            @value-changed=${this.valueChanged}
+        ></ha-form>`;
+  }
+  schema(hass) {
+    const text = (key) => this.text(key);
+    return [
+      layoutField(LAYOUTS, text),
+      { name: "title", selector: { text: {} } },
+      dropdown("icon_mode", ICON_MODES, text),
+      ...iconModeOf(this.config) === "custom" ? [{ name: "icon", selector: { icon: {} } }] : [],
+      { name: "entity", required: true, selector: { entity: { include_entities: visibilitySensors(hass) } } },
+      shownField(PARTS, (part) => this.text(`editor.${part}`)),
+      ...shows(this.config, "show_timeline") ? [
+        { name: "chart_rows", selector: { number: { min: CHART_ROWS.least, max: CHART_ROWS.most, step: 1, mode: "box" } } },
+        { name: "show_clouds", selector: { boolean: {} } },
+        { name: "show_kp", selector: { boolean: {} } }
+      ] : [],
+      interactionsSection()
+    ];
   }
   valueChanged(event) {
-    const config = tidyRowStep(event.detail.value);
-    for (const [key, value] of Object.entries(DEFAULTS)) {
-      if (config[key] === value || config[key] === void 0 || config[key] === null) {
+    event.stopPropagation();
+    const { shown, ...value } = event.detail.value;
+    if (Array.isArray(shown)) {
+      for (const part of PARTS) {
+        value[part] = shown.includes(part);
+      }
+    }
+    const order = [...Object.keys(this.config).filter((key) => key in value), ...Object.keys(value)];
+    const config = Object.fromEntries(order.map((key) => [key, value[key]]));
+    if (config.icon_mode === "auto") {
+      delete config.icon_mode;
+      delete config.icon;
+    }
+    for (const [key, set] of Object.entries(config)) {
+      if (set === void 0 || set === null || set === "" || set === FORM_DEFAULTS[key]) {
         delete config[key];
       }
     }
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+    const waits = typedOnly(config, this.config, ["title", "chart_rows"]);
+    this.config = config;
+    this.typing.changed(waits);
+  }
+  send() {
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this.config }, bubbles: true, composed: true }));
   }
   text(key) {
-    return translate(this.language(), key);
-  }
-  helper(name) {
-    const key = `editor.${name}_helper`;
-    const helper = translate(this.language(), key);
-    return helper === key ? void 0 : helper;
-  }
-  language() {
-    return this.hass?.locale?.language ?? this.hass?.language ?? browserLanguage();
+    return translate(languageOf(this.hass), key);
   }
 };
 __decorateClass([
@@ -1306,32 +1480,949 @@ var FINLAND = [
   [24.16, 65.81]
 ];
 
+// src/look.ts
+var lookHeader = /* @__PURE__ */ (() => i`
+    .look-header {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        min-width: 0;
+    }
+
+    .look-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 20px;
+        line-height: 24px;
+        font-weight: 400;
+        color: var(--primary-text-color);
+    }
+
+    /* Flex boxes without a line height: an inline icon's line box sits it below the disc's centre. */
+    .look-disc {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 0;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--look-state, var(--secondary-text-color)) 16%, transparent);
+        color: var(--look-state, var(--state-icon-color, var(--secondary-text-color)));
+        --mdc-icon-size: 20px;
+    }
+
+    .look-disc ha-icon {
+        display: flex;
+    }
+
+    /* The title's 24 px line ends 4 px above the row's end, so this line starts 2 px under it. */
+    .look-sub {
+        flex: none;
+        min-width: 0;
+        margin-top: -2px;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--secondary-text-color);
+    }
+
+    /* Indented to the title: the disc and the gap. */
+    .look-header:has(.look-disc) + .look-sub {
+        padding-inline-start: 40px;
+    }
+`)();
+var lookPills = /* @__PURE__ */ (() => i`
+    .look-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .look-pill {
+        font: inherit;
+        font-size: 12px;
+        line-height: 18px;
+        border: 1px solid var(--divider-color);
+        background: none;
+        color: var(--primary-text-color);
+        border-radius: 999px;
+        padding: 3px 10px;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .look-pill.on {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+        background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+    }
+
+    .look-pill:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: 1px;
+    }
+
+    @media (hover: hover) {
+        .look-pill:not(.on):hover {
+            border-color: var(--secondary-text-color);
+        }
+    }
+`)();
+var lookLine = /* @__PURE__ */ (() => i`
+    .look-line {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+        box-sizing: border-box;
+        height: 56px;
+        padding: 12px;
+    }
+
+    /* A line inside a card of 56 px, rather than the card itself, has what the card's border leaves, or it runs past the
+       card's inside and its content sits below the middle. */
+    .look-line.look-line-inset {
+        height: calc(56px - 2 * var(--ha-card-border-width, 1px));
+    }
+
+    .look-line-main {
+        flex: 0 1 auto;
+        min-width: 0;
+        font-size: 16px;
+        line-height: 24px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Its basis is 0, so the main text has the first claim on the room. The words and the icons lie in one cell, the
+       hidden one keeping its width, so each can be measured whichever is shown. */
+    .look-line-rest {
+        flex: 1 1 0;
+        min-width: 0;
+        display: grid;
+        justify-items: end;
+        font-size: 13px;
+        line-height: 20px;
+        color: var(--secondary-text-color);
+    }
+
+    .look-rest-long,
+    .look-rest-short {
+        grid-area: 1 / 1;
+        max-width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .look-rest-short {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        visibility: hidden;
+    }
+
+    .look-fit-icons .look-rest-long,
+    .look-fit-none .look-rest-long {
+        visibility: hidden;
+    }
+
+    .look-fit-icons .look-rest-short {
+        visibility: visible;
+    }
+
+    .look-rest-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        --mdc-icon-size: 16px;
+    }
+
+    .look-rest-item ha-icon {
+        display: flex;
+    }
+
+    /* A part that is only an icon, in the words before the rest. */
+    .look-rest-icon {
+        display: inline-flex;
+        vertical-align: -3px;
+        margin-inline-end: 6px;
+        --mdc-icon-size: 16px;
+    }
+
+    .look-rest-short .look-rest-icon {
+        margin-inline-end: 0;
+    }
+
+    /* Hidden but still laid out, out of the flow at the row's end, so measureLine() can read the room it needs. */
+    .look-line-iconic .look-line-label {
+        position: absolute;
+        inset-inline-end: 0;
+        visibility: hidden;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+`)();
+function lineRest(parts, fit) {
+  const icon = (part) => {
+    const title = part.title ?? part.long ?? "";
+    return b2`<ha-icon
+            class="look-rest-icon ${part.tone ?? ""}"
+            icon=${part.icon ?? ""}
+            title=${title}
+            aria-label=${title}
+        ></ha-icon>`;
+  };
+  const worded = parts.filter((part) => part.long);
+  return b2`<span class="look-line-rest">
+        <span class="look-rest-long" aria-hidden=${fit.rest === "words" ? "false" : "true"}
+            >${parts.filter((part) => !part.long && part.icon).map(icon)}${worded.map(
+    (part, index) => b2`${index ? " \xB7 " : ""}<span class=${part.tone ?? ""} title=${part.title ?? A}>${part.long}</span>`
+  )}</span
+        >
+        <span class="look-rest-short" aria-hidden=${fit.rest === "icons" ? "false" : "true"}>
+            ${parts.filter((part) => part.icon && !part.minor).map(
+    (part) => part.long || part.short !== void 0 ? b2`<span
+                              class="look-rest-item ${part.tone ?? ""}"
+                              title=${part.title ?? part.long ?? ""}
+                              aria-label=${part.title ?? part.long ?? ""}
+                              ><ha-icon icon=${part.icon}></ha-icon>${part.short ?? A}</span
+                          >` : icon(part)
+  )}
+        </span>
+    </span>`;
+}
+var SLACK_PX = 0.01;
+var LABEL_ROOM_PX = 24;
+function measureLine(root, drawn) {
+  const cut = (part) => !!part && part.scrollWidth > part.clientWidth + SLACK_PX;
+  const empty = (part) => !part || !part.textContent?.trim() && !part.childElementCount;
+  const main = root.querySelector(".look-line-main");
+  const text = root.querySelector(".look-line-label");
+  let label = true;
+  if (text && main) {
+    if (drawn.label) {
+      label = !cut(main);
+    } else {
+      const free = root.querySelector(".look-line-rest")?.clientWidth ?? 0;
+      label = !cut(main) && free >= text.offsetWidth + LABEL_ROOM_PX;
+    }
+  }
+  const long = root.querySelector(".look-rest-long");
+  const short = root.querySelector(".look-rest-short");
+  const rest = empty(long) || !cut(long) ? "words" : !empty(short) && !cut(short) ? "icons" : "none";
+  return { rest, label };
+}
+var lookPlot = /* @__PURE__ */ (() => i`
+    .look-plot {
+        position: relative;
+        box-sizing: border-box;
+        overflow: hidden;
+        border: 1px solid var(--plot-border, color-mix(in srgb, var(--secondary-text-color) 22%, transparent));
+        border-radius: var(--plot-radius, 7px);
+        background: var(--plot-ground, color-mix(in srgb, var(--secondary-text-color) 6%, transparent));
+    }
+
+    .look-plate {
+        position: absolute;
+        padding: 0 3px;
+        border-radius: 3px;
+        font-size: 10.5px;
+        line-height: 15px;
+        white-space: nowrap;
+        color: var(--secondary-text-color);
+        background: color-mix(in srgb, var(--card-background-color, #fff) 85%, transparent);
+        pointer-events: none;
+    }
+
+    .look-plate.look-legend {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 5px;
+        font-size: 11px;
+        line-height: 18px;
+    }
+
+    .look-axis-in {
+        position: absolute;
+        inset: auto 3px 3px;
+        height: 15px;
+        pointer-events: none;
+    }
+
+    .look-axis-in > .look-plate {
+        bottom: 0;
+        transform: translateX(-50%);
+    }
+
+    .look-axis-in > .look-plate:first-child {
+        transform: none;
+    }
+
+    .look-axis-in > .look-plate:last-child {
+        transform: translateX(-100%);
+    }
+`)();
+var lookTip = /* @__PURE__ */ (() => i`
+    .look-tip {
+        position: absolute;
+        z-index: 2;
+        box-sizing: border-box;
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.25));
+        background: var(--card-background-color, #fff);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        color: var(--primary-text-color);
+        font-size: 11px;
+        line-height: 15px;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+
+    .look-tip[hidden] {
+        display: none;
+    }
+`)();
+var DIALOG_MIN_PX = 320;
+var DIALOG_EDGE_PX = 8;
+var lookDialog = /* @__PURE__ */ (() => i`
+    .look-dialog {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        box-sizing: border-box;
+        flex-direction: column;
+        max-height: min(70vh, 480px);
+        border: 1px solid var(--ha-card-border-color, var(--divider-color, #e0e0e0));
+        border-radius: var(--ha-card-border-radius, 12px);
+        background:
+            linear-gradient(
+                var(--ha-card-background, var(--card-background-color, #fff)),
+                var(--ha-card-background, var(--card-background-color, #fff))
+            ),
+            var(--primary-background-color, #fff);
+        color: var(--primary-text-color);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        animation: look-dialog-in var(--ha-animation-duration-normal, 250ms) ease;
+    }
+
+    .look-dialog[open] {
+        display: flex;
+    }
+
+    .look-dialog::backdrop {
+        background: rgba(0, 0, 0, 0.2);
+    }
+
+    @keyframes look-dialog-in {
+        from {
+            opacity: 0;
+            transform: scale(0.97);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .look-dialog {
+            animation: none;
+        }
+    }
+`)();
+function placeDialog(dialog, line) {
+  const box = line.getBoundingClientRect();
+  const width = Math.min(Math.max(box.width, DIALOG_MIN_PX), window.innerWidth - 2 * DIALOG_EDGE_PX);
+  dialog.style.width = `${width}px`;
+  dialog.style.left = `${Math.min(Math.max(box.left, DIALOG_EDGE_PX), window.innerWidth - width - DIALOG_EDGE_PX)}px`;
+  const height = dialog.offsetHeight;
+  const top = box.top + height <= window.innerHeight - DIALOG_EDGE_PX ? box.top : box.bottom - height;
+  dialog.style.top = `${Math.max(top, DIALOG_EDGE_PX)}px`;
+}
+
+// src/size.ts
+var ROW = 56;
+var ROW_GAP = 8;
+var SIDES = 34;
+var HEADER = 46;
+var GAP = 12;
+var CHART_REST = 42;
+function overview(config) {
+  const map = shows(config, "show_map");
+  const sky = shows(config, "show_sky");
+  const tonight = shows(config, "show_tonight");
+  if (map) {
+    return { least: tonight ? sky ? 278 : 190 : 206, most: 300 };
+  }
+  if (tonight) {
+    return sky ? { least: 190, most: 230 } : { least: 78, most: 110 };
+  }
+  return sky ? { least: 92, most: 170 } : { least: 0, most: 0 };
+}
+function chartHeight(config) {
+  return shows(config, "show_timeline") ? CHART_REST + (config.chart_rows ?? CHART_ROWS.preferred) * (ROW + ROW_GAP) : 0;
+}
+function leastHeight(config) {
+  const parts = [HEADER, overview(config).least, chartHeight(config)].filter(Boolean);
+  return SIDES + parts.reduce((sum, height) => sum + height, 0) + GAP * (parts.length - 1);
+}
+function rowsOf(config) {
+  if (config.layout === "line") {
+    return 1;
+  }
+  return Math.ceil((Math.max(config.height ?? 0, leastHeight(config)) + ROW_GAP) / (ROW + ROW_GAP));
+}
+function heightPx(config, inSections) {
+  return config.height && !inSections && config.layout !== "line" ? Math.max(config.height, leastHeight(config)) : rowsOf(config) * (ROW + ROW_GAP) - ROW_GAP;
+}
+function overviewPx(config, height) {
+  const { least, most } = overview(config);
+  return Math.min(least + height - leastHeight(config), most);
+}
+function validChartRows(rows) {
+  return rows === void 0 || rows === null || Number.isInteger(rows) && Number(rows) >= CHART_ROWS.least && Number(rows) <= CHART_ROWS.most;
+}
+function validHeight(height) {
+  return height === void 0 || height === null || typeof height === "number" && Number.isFinite(height) && height > 0;
+}
+var REMOVED_OPTIONS = ["height_mode", "max_height", "row_step"];
+function removedOptions(config) {
+  return REMOVED_OPTIONS.filter((name) => name in config);
+}
+
+// src/styles.ts
+var styles = [
+  lookHeader,
+  lookPills,
+  lookPlot,
+  lookTip,
+  lookLine,
+  lookDialog,
+  i`
+        :host {
+            display: block;
+            --aurora-unlikely: var(--state-icon-color, #44739e);
+            --aurora-possible: var(--warning-color, #ffa600);
+            --aurora-likely: var(--success-color, #43a047);
+            --aurora-none: var(--disabled-text-color, #888);
+            --aurora-sky: color-mix(in srgb, var(--secondary-text-color) 18%, var(--card-background-color, #fff));
+        }
+
+        ha-card {
+            position: relative;
+            /* ha-card's own transition covers every property, so a change in the card's height would slide. */
+            transition: none;
+            box-sizing: border-box;
+            overflow: hidden;
+            container: aurora / inline-size;
+        }
+        ha-card.dark {
+            --aurora-sky: color-mix(in srgb, var(--primary-background-color) 60%, black);
+        }
+
+        .unlikely {
+            --tone: var(--aurora-unlikely);
+        }
+        .possible {
+            --tone: var(--aurora-possible);
+        }
+        .likely {
+            --tone: var(--aurora-likely);
+        }
+        .none {
+            --tone: var(--aurora-none);
+        }
+
+        /* The parts' heights and gaps are what size.ts adds up. */
+        .card {
+            --pad: 16px;
+            --look-state: var(--tone);
+            box-sizing: border-box;
+            height: 100%;
+            padding: var(--pad);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 12px;
+        }
+        /* A container query measures the card inside its border, so this is a card under 400 px. */
+        @container aurora (max-width: 397px) {
+            .card {
+                --pad: 12px;
+            }
+            .card .tile {
+                padding-inline: 8px;
+            }
+            .card .tile-value {
+                font-size: 22px;
+            }
+            .card .tile-value.word {
+                font-size: 16px;
+            }
+        }
+        .card > * {
+            flex: none;
+            min-width: 0;
+        }
+
+        .cut {
+            display: block;
+            min-width: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        button {
+            font: inherit;
+        }
+        [role="button"] {
+            cursor: pointer;
+            -webkit-touch-callout: none;
+            user-select: none;
+        }
+        .icon-button:focus-visible,
+        [role="button"]:focus-visible,
+        .plot:focus-visible {
+            outline: 2px solid var(--primary-color);
+            outline-offset: 1px;
+        }
+
+        /* ---- The header ---- */
+
+        .top {
+            display: flex;
+        }
+        .head {
+            flex: 1 1 auto;
+            min-width: 0;
+            height: 46px;
+        }
+        /* As high as a pill that chooses, as it takes a tap. */
+        .pill {
+            flex: none;
+            padding: 3px 9px;
+            border: 1px solid transparent;
+            border-radius: 999px;
+            font-size: 12px;
+            line-height: 18px;
+            white-space: nowrap;
+            background: color-mix(in srgb, var(--tone) 15%, transparent);
+        }
+
+        .icon-button {
+            flex: none;
+            display: grid;
+            place-items: center;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: none;
+            color: var(--secondary-text-color);
+            cursor: pointer;
+            --mdc-icon-size: 20px;
+            line-height: 0;
+        }
+        .close {
+            width: 40px;
+            height: 40px;
+            margin: -4px -8px -4px 4px;
+        }
+
+        /* ---- The map, the sky and the tonight figures ---- */
+
+        .overview {
+            display: flex;
+            align-items: stretch;
+            gap: 16px;
+        }
+        .overview svg {
+            display: block;
+            flex: none;
+        }
+        .alone {
+            position: relative;
+            margin: auto;
+        }
+        .map {
+            position: relative;
+            flex: none;
+        }
+        .side {
+            flex: 1 1 0;
+            min-width: 0;
+            max-width: 173px;
+            margin-inline-start: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .tiles {
+            flex: 1 1 0;
+            align-self: stretch;
+            min-width: 0;
+            min-height: 0;
+            display: grid;
+            gap: 8px;
+            grid-auto-rows: minmax(0, 1fr);
+        }
+        /* Equally wide where every text fits, otherwise the widest takes the room it needs. */
+        .tiles.row {
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(max-content, 1fr);
+        }
+        .tile {
+            box-sizing: border-box;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            /* 6 px above and below, so three fit in a column under the sky. */
+            padding: 6px 10px;
+            border-radius: 12px;
+            background: color-mix(in srgb, var(--secondary-text-color) 6%, transparent);
+            white-space: nowrap;
+        }
+        .tile-name,
+        .tile-detail {
+            font-size: 12px;
+            line-height: 16px;
+            color: var(--secondary-text-color);
+        }
+        .tile-line {
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+            line-height: 30px;
+        }
+        .tile-line .tile-detail {
+            margin-inline-start: auto;
+        }
+        .tile-value {
+            flex: none;
+            font-size: 24px;
+            line-height: 30px;
+        }
+        .tile-value.word {
+            font-size: 18px;
+        }
+
+        svg text {
+            font-family: inherit;
+            font-size: 10.5px;
+            fill: var(--secondary-text-color);
+            text-anchor: middle;
+        }
+        .dome {
+            fill: var(--aurora-sky);
+            stroke: var(--divider-color);
+        }
+        .ring {
+            fill: none;
+            stroke: var(--secondary-text-color);
+            stroke-dasharray: 2 3;
+            opacity: 0.35;
+        }
+        .zenith {
+            fill: var(--secondary-text-color);
+        }
+        .arc {
+            fill: none;
+            stroke: var(--tone);
+            stroke-width: 7;
+            stroke-linecap: round;
+            opacity: 0.85;
+        }
+        .over {
+            fill: var(--tone);
+        }
+
+        .land {
+            fill: color-mix(in srgb, var(--primary-text-color) 8%, transparent);
+            stroke: color-mix(in srgb, var(--primary-text-color) 30%, transparent);
+            stroke-width: 0.8;
+        }
+        .station {
+            fill: var(--tone);
+        }
+        .place circle {
+            fill: transparent;
+            stroke: var(--primary-text-color);
+            stroke-width: 1.5;
+        }
+        .place circle + circle {
+            fill: var(--primary-text-color);
+            stroke: none;
+        }
+
+        /* ---- The timeline ---- */
+
+        .card > .timeline {
+            flex: 1 0 auto;
+            display: flex;
+            flex-direction: column;
+        }
+        /* 24 px of its own and 8 px of the gap over it, so a button's hover stays off the plot. */
+        .timeline-head {
+            flex: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            height: 32px;
+            margin-top: -8px;
+            font-size: 12px;
+            line-height: 16px;
+            color: var(--secondary-text-color);
+        }
+        .timeline-head .cut {
+            flex: 1 1 auto;
+        }
+        .timeline-head b {
+            font-weight: 500;
+            color: var(--primary-text-color);
+        }
+        .play {
+            width: 28px;
+            height: 28px;
+        }
+        .timeline-head .play {
+            margin-inline-end: -4px;
+        }
+        /* The sea south-east of Finland is empty of stations. */
+        .map-play {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+        }
+        .plot {
+            flex: 1 1 0;
+            min-height: 64px;
+            cursor: crosshair;
+            /* A finger drawn sideways moves along the night, up and down it still scrolls the page. */
+            touch-action: pan-y;
+        }
+        .plot svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .plot line,
+        .plot polyline {
+            vector-effect: non-scaling-stroke;
+        }
+        .night {
+            fill: var(--aurora-sky);
+            opacity: 0.7;
+        }
+        .cloud {
+            fill: var(--primary-text-color);
+            opacity: 0.2;
+        }
+        .cloud.past {
+            opacity: 0.1;
+        }
+        .limit {
+            stroke: var(--secondary-text-color);
+            stroke-dasharray: 4 3;
+        }
+        .area {
+            fill: var(--aurora-likely);
+            opacity: 0.16;
+        }
+        .activity {
+            fill: none;
+            stroke: var(--aurora-likely);
+            stroke-width: 1.6;
+        }
+        .now {
+            stroke: var(--primary-text-color);
+            opacity: 0.6;
+        }
+        .hover {
+            stroke: var(--secondary-text-color);
+            opacity: 0.6;
+        }
+        .cursor {
+            stroke: var(--primary-color);
+            stroke-width: 1.5;
+        }
+        .peak {
+            position: absolute;
+            top: 0;
+            height: 3px;
+            background: var(--aurora-possible);
+        }
+        .plot .scale {
+            left: 3px;
+            transform: translateY(-50%);
+        }
+        .plot .look-legend {
+            top: 6px;
+            right: 3px;
+        }
+        .look-legend i {
+            display: inline-block;
+            width: 10px;
+            height: 3px;
+            margin-inline-end: 4px;
+            vertical-align: middle;
+            background: var(--aurora-likely);
+        }
+        .look-legend i.clouds {
+            width: 8px;
+            height: 8px;
+            background: var(--secondary-text-color);
+            opacity: 0.6;
+        }
+        .look-legend i.kp {
+            background: var(--aurora-possible);
+        }
+        .axis {
+            flex: none;
+            position: relative;
+            height: 18px;
+            font-size: 10.5px;
+            line-height: 18px;
+            color: var(--secondary-text-color);
+        }
+        .axis span {
+            position: absolute;
+            transform: translateX(-50%);
+            white-space: nowrap;
+        }
+        .axis span:first-child {
+            transform: none;
+        }
+        .axis span:last-child {
+            transform: translateX(-100%);
+        }
+
+        /* Over the pointer, to its right, or to its left on the card's right half so it stays inside the card. */
+        .look-tip {
+            transform: translate(10px, calc(-100% - 10px));
+        }
+        .look-tip.left {
+            transform: translate(calc(-100% - 10px), calc(-100% - 10px));
+        }
+        .look-tip b {
+            font-weight: 600;
+        }
+
+        .message {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-content: center;
+            padding: 12px;
+            text-align: center;
+            font-size: 13px;
+            line-height: 18px;
+            color: var(--secondary-text-color);
+        }
+
+        /* ---- The line and the whole card over it ---- */
+
+        .look-line {
+            --look-state: var(--tone);
+        }
+        .look-line:focus-visible {
+            outline-offset: -2px;
+            border-radius: var(--ha-card-border-radius, 12px);
+        }
+        /* As wide as the card and as high as the window lets it be. */
+        .look-dialog {
+            padding: 0;
+            max-width: none;
+            max-height: calc(100dvh - 16px);
+            overflow: auto;
+        }
+        .look-dialog > * {
+            flex: none;
+            width: 100%;
+        }
+        /* The dialog is its card's frame. Set on the card, as the dialog's own background reads the same variable. */
+        :host([in-dialog]) ha-card {
+            --ha-card-border-width: 0;
+            --ha-card-box-shadow: none;
+            --ha-card-background: transparent;
+        }
+
+        @media (hover: hover) {
+            .icon-button:hover {
+                color: var(--primary-text-color);
+                background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
+            }
+            .look-line:hover,
+            .tile[role="button"]:hover {
+                background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
+            }
+            .pill[role="button"]:hover {
+                border-color: var(--secondary-text-color);
+            }
+        }
+    `
+];
+
 // src/aurora-finland-card.ts
-var CARD_VERSION = "1.0.0";
-var HOUR_MS = 36e5;
 var TICK_MS = 6e4;
-var PADDING = 16;
+var RETRY_MS = 6e4;
 var REPLAY_MS = 4e3;
 var REPLAY_FRAME_MS = 50;
+var KEY_STEP_MS = 10 * 6e4;
 var TAP_TIP_MS = 3e3;
-var MAP_HEIGHT = 192;
 var STATE_ICONS = { unlikely: "mdi:weather-night", possible: "mdi:aurora", likely: "mdi:aurora" };
+var LEVELS = ["low", "increased", "moderate", "high", "very_high"];
+var LINE_OPTIONS = ["layout", "height"];
+var MAP = { west: 19.8, east: 32.2, south: 57.9, north: 70.3, narrowing: Math.cos(64 * Math.PI / 180), margin: 4 };
+var SKY = { small: 80, map: 150, tiles: 170, narrowTiles: 130 };
 var AuroraFinlandCard = class extends i4 {
   constructor() {
     super(...arguments);
     this.playing = false;
-    this.width = 0;
     this.tick = 0;
-    this.filled = 0;
-    this.spare = 0;
+    this.narrow = false;
+    this.lineFit = { rest: "words", label: true };
     this.historyFailed = false;
-    this.resizes = typeof ResizeObserver === "undefined" ? void 0 : new ResizeObserver((entries) => {
-      const width = Math.round(entries[0]?.contentRect.width ?? 0);
-      if (width !== this.width) {
-        this.width = width;
+    this.retryAt = 0;
+    /** One for each part, so quick taps on two parts aren't a double tap on either. */
+    this.gestures = /* @__PURE__ */ new Map();
+    this.resizes = typeof ResizeObserver === "undefined" ? void 0 : new ResizeObserver(() => this.measure());
+    this.togglePlay = () => {
+      if (this.playing) {
+        this.stop();
+        return;
       }
-      this.measureSoon();
-    });
+      const { start, end } = this.span();
+      const step = Math.max(6e4, (end - start) * REPLAY_FRAME_MS / REPLAY_MS);
+      this.cursor ?? (this.cursor = start);
+      this.playing = true;
+      this.player = setInterval(() => {
+        const next = (this.cursor ?? start) + step;
+        if (next >= end) {
+          this.release();
+        } else {
+          this.cursor = next;
+        }
+      }, REPLAY_FRAME_MS);
+    };
+    /** The arrow keys move the moment held, from now back at first. */
+    this.moveAlong = (event) => {
+      const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      if (direction) {
+        event.preventDefault();
+        const { start, end } = this.span();
+        this.hold(Math.max((this.cursor ?? end) + direction * KEY_STEP_MS, start));
+      }
+    };
     /** Back to now from a moment held. */
     this.release = () => {
       this.stop();
@@ -1347,6 +2438,48 @@ var AuroraFinlandCard = class extends i4 {
         this.tip = void 0;
       }
     };
+    this.openWhole = () => {
+      const dialog = this.renderRoot.querySelector(".look-dialog");
+      if (!dialog || dialog.open || !this.config) {
+        return;
+      }
+      const inner = document.createElement("aurora-finland-card");
+      inner.toggleAttribute("in-dialog", true);
+      inner.setConfig(Object.fromEntries(Object.entries(this.config).filter(([key]) => !LINE_OPTIONS.includes(key))));
+      inner.hass = this.hass;
+      this.inner = inner;
+      dialog.replaceChildren(inner);
+      dialog.showModal();
+      this.follow();
+      this.dialogResizes?.observe(dialog);
+      window.addEventListener("resize", this.follow);
+      window.addEventListener("scroll", this.follow, true);
+      void inner.updateComplete.then(this.follow);
+    };
+    /** Keeps the dialog over the card through scrolls and resizes. */
+    this.follow = () => {
+      const dialog = this.renderRoot.querySelector("dialog[open]");
+      const card = this.renderRoot.querySelector("ha-card");
+      if (dialog && card) {
+        placeDialog(dialog, card);
+      }
+    };
+    this.dialogResizes = typeof ResizeObserver === "undefined" ? void 0 : new ResizeObserver(this.follow);
+    this.wholeClosed = () => {
+      this.stopFollowing();
+      this.renderRoot.querySelector(".look-dialog")?.replaceChildren();
+      this.inner = void 0;
+      this.renderRoot.querySelector(".look-line")?.focus();
+    };
+    /** A tap on the backdrop, outside the dialog's box, closes it. */
+    this.wholeClicked = (event) => {
+      const dialog = event.currentTarget;
+      const box = dialog.getBoundingClientRect();
+      const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+      if (event.target === dialog && outside) {
+        dialog.close();
+      }
+    };
   }
   static getConfigElement() {
     return document.createElement("aurora-finland-card-editor");
@@ -1356,28 +2489,41 @@ var AuroraFinlandCard = class extends i4 {
     return { entity: hass ? visibilitySensors(hass)[0] ?? "" : "" };
   }
   setConfig(config) {
-    if (!config || typeof config.entity !== "string" || config.entity === "") {
-      throw new Error(translate(browserLanguage(), "common.invalid_configuration"));
+    const fail = (key, values) => {
+      throw new Error(fill(translate(browserLanguage(), `error.${key}`), values));
+    };
+    if (!config?.entity || typeof config.entity !== "string") {
+      fail("invalid_configuration");
     }
-    if (!validHeight(config)) {
-      throw new Error(translate(browserLanguage(), "common.invalid_height"));
+    const removed = removedOptions(config);
+    if (removed.length) {
+      fail("removed_options", { options: removed.join(", ") });
     }
-    if (!validRowStep(config)) {
-      throw new Error(translate(browserLanguage(), "common.invalid_row_step"));
+    if (!LAYOUTS.includes(config.layout ?? "full")) {
+      fail("invalid_layout");
     }
-    this.config = config;
+    if (!ICON_MODES.includes(config.icon_mode ?? "auto")) {
+      fail("invalid_icon_mode");
+    }
+    if (!validChartRows(config.chart_rows)) {
+      fail("invalid_chart_rows");
+    }
+    if (!validHeight(config.height)) {
+      fail("invalid_height");
+    }
+    this.config = { ...config, title: config.title === void 0 || config.title === null ? void 0 : String(config.title) };
   }
+  // ---- The height ----
   /** In units of 50 px, for a masonry view. */
   getCardSize() {
-    return heightCardSize(this.config ?? {}, Math.ceil(this.minimumHeight() / 50), this.minimumHeight());
+    return Math.ceil(heightPx(this.config ?? {}, false) / 50);
   }
-  /**
-   * In a sections view the card takes a whole section, as the map and tonight's list need about 288 px of card beside
-   * each other, a phone's section, and it is never lower than its parts.
-   */
+  /** The rows follow from the configuration, so a sections view's layout tab can't change them. */
   getGridOptions() {
-    return { columns: 12, min_columns: 12, rows: "auto", min_rows: gridMinRows(this.minimumHeight()) };
+    const rows = rowsOf(this.config ?? {});
+    return { columns: 12, min_columns: this.isLine() ? 6 : 12, max_columns: 12, rows, min_rows: rows, max_rows: rows };
   }
+  // ---- The card's life ----
   connectedCallback() {
     super.connectedCallback();
     this.tick++;
@@ -1389,10 +2535,29 @@ var AuroraFinlandCard = class extends i4 {
     clearInterval(this.ticker);
     window.removeEventListener("keydown", this.escape);
     clearTimeout(this.tipTimer);
-    this.stop();
-    this.cursor = void 0;
+    this.tip = void 0;
+    this.hovered = void 0;
+    this.release();
+    this.history = void 0;
     this.resizes?.disconnect();
-    cancelAnimationFrame(this.frame ?? 0);
+    this.observed = void 0;
+    this.gestures.forEach((gestures) => gestures.dispose());
+    this.gestures.clear();
+    this.stopFollowing();
+    this.renderRoot.querySelector("dialog[open]")?.close();
+  }
+  shouldUpdate(changed) {
+    if ([...changed.keys()].some((key) => key !== "hass") || !this.config || !this.hass) {
+      return true;
+    }
+    const previous = changed.get("hass");
+    if (!previous) {
+      return true;
+    }
+    const sensors = this.sensors();
+    const stations = [...sensors.stations.map((station) => station.entity), ...sensors.unplaced];
+    const entities = [sensors.visibility, sensors.kp, sensors.clouds, ...stations];
+    return entities.some((entity) => entity && previous.states[entity] !== this.hass?.states[entity]) || ["entities", "devices", "locale", "language", "themes"].some((key) => previous[key] !== this.hass?.[key]);
   }
   willUpdate(changed) {
     if (changed.has("hass") || changed.has("config") || changed.has("tick")) {
@@ -1400,99 +2565,196 @@ var AuroraFinlandCard = class extends i4 {
       this.followLive();
     }
   }
+  updated(changed) {
+    if (this.inner && changed.has("hass")) {
+      this.inner.hass = this.hass;
+    }
+    const card = this.renderRoot.querySelector("ha-card") ?? void 0;
+    if (card !== this.observed && this.isConnected) {
+      this.resizes?.disconnect();
+      if (card) {
+        this.resizes?.observe(card, { box: "border-box" });
+      }
+      this.observed = card;
+    }
+    this.measure();
+  }
+  measure() {
+    if (this.isLine()) {
+      const fit = measureLine(this.renderRoot, this.lineFit);
+      if (fit.rest !== this.lineFit.rest) {
+        this.lineFit = fit;
+      }
+      return;
+    }
+    const width = this.renderRoot.querySelector("ha-card")?.offsetWidth;
+    if (width) {
+      this.narrow = width < 400;
+    }
+  }
+  isLine() {
+    return this.config?.layout === "line";
+  }
+  // ---- Drawing ----
   render() {
     if (!this.hass || !this.config) {
       return A;
     }
-    const entity = this.hass.states[this.config.entity];
-    if (!entity || !(entity.state in STATE_ICONS)) {
-      return b2`<ha-card style=${this.cardStyle()}
-                ><div class="content"><div class="message">${this.text("common.unavailable")}</div></div></ha-card
-            >`;
+    const { config } = this;
+    const height = heightPx(config, this.layout === "grid");
+    const card = (content) => b2`<ha-card class=${this.hass?.themes?.darkMode ? "dark" : ""} style="height: ${height}px">${content}</ha-card>`;
+    if (!((this.hass.states[config.entity]?.state ?? "") in STATE_ICONS)) {
+      return card(b2`<div class="message">${this.text("error.unavailable")}</div>`);
+    }
+    const seen = this.seen();
+    if (this.isLine()) {
+      return b2`${card(this.line(seen))}
+                <dialog
+                    class="look-dialog"
+                    aria-label=${this.heading() || this.text("card.title")}
+                    @close=${this.wholeClosed}
+                    @click=${this.wholeClicked}
+                ></dialog>`;
     }
     const sensors = this.sensors();
     const now = Date.now();
-    const window2 = nightWindow(now, this.timeZone());
-    const at = this.cursor ?? now;
-    const map = shows(this.config, "show_map");
-    const tonight = shows(this.config, "show_tonight");
-    const timeline = shows(this.config, "show_timeline");
-    return b2`
-            <ha-card class=${this.hass.themes?.darkMode ? "dark-theme" : ""} style=${this.cardStyle()}>
-                <div class="content">
-                    <div class="part">${this.header()}</div>
-                    ${tonight && !map ? this.boxes(sensors) : A}
-                    ${map ? b2`<div class="part">${this.map(sensors, at, window2, tonight, !timeline)}</div>` : A}
-                    ${timeline ? b2`<div class="part">${this.timeline(sensors, window2, now, map)}</div>` : A}
+    const night = nightWindow(now, zoneOf(this.hass));
+    const overview2 = overviewPx(config, height);
+    return card(
+      b2`<div class="card ${seen.level}">
+                    ${this.header(seen)}
+                    ${overview2 ? b2`<div class="overview" style="height: ${overview2}px">
+                                  ${this.overview(sensors, seen, night, overview2)}
+                              </div>` : A}
+                    ${shows(config, "show_timeline") ? this.timeline(sensors, night, now) : A}
                 </div>
-                ${this.tip ? b2`<div
-                              class="tip ${this.tip.x > this.width / 2 ? "left" : ""}"
-                              style="left: ${this.tip.x}px; top: ${this.tip.y}px"
-                          >
-                              ${this.tip.lines.map((line) => b2`<div>${line}</div>`)}
-                          </div>` : A}
-            </ha-card>
-        `;
+                ${this.tip ? b2`<div class="look-tip ${this.tip.left ? "left" : ""}" style="left: ${this.tip.x}px; top: ${this.tip.y}px">
+                              <b>${this.tip.title}</b>${this.tip.lines.map((line) => b2`<div>${line}</div>`)}
+                          </div>` : A}`
+    );
   }
-  updated() {
-    const card = this.renderRoot.querySelector("ha-card");
-    if (card && this.isConnected) {
-      this.resizes?.observe(card);
-      this.measureSoon();
-    }
-  }
-  header() {
+  /** The visibility now, or as it was at the moment held, where the history has it. */
+  seen() {
     const entity = this.hass.states[this.config.entity];
-    const then = this.cursor === void 0 ? void 0 : rowAt(this.history?.visibility ?? [], this.cursor);
-    const held = then && then.s in STATE_ICONS ? then : void 0;
-    const unknown = this.cursor !== void 0 && !held;
-    const level = held ? held.s : unknown ? "none" : entity.state;
-    const attributes = held ? held.a ?? {} : unknown ? {} : entity.attributes;
-    const view = String(attributes.view ?? "");
-    const elevation = number(attributes.elevation);
-    const where = unknown ? "" : view === "north" && elevation !== void 0 ? this.text("view.north", { elevation: String(Math.round(elevation)) }) : view === "overhead" ? this.text("view.overhead") : this.text("view.not_visible");
-    const sky = shows(this.config, "show_sky");
-    return b2`
-            <div class="header ${sky ? "with-sky" : ""}">
-                <div class="grow">
-                    <div class="state">
-                        <ha-icon class="state-icon ${level}" .icon=${STATE_ICONS[level] ?? "mdi:help-circle-outline"}></ha-icon>
-                        <div class="state-text">
-                            <div class="title">${this.heading()}</div>
-                            <div class="level">${unknown ? this.text("held.no_data") : this.text(`state.${level}`)}</div>
-                            <div class="where">${where}</div>
-                        </div>
-                    </div>
-                    <div class="dark">
-                        ${this.cursor === void 0 ? this.darkness() : this.text("held.at", { time: this.clock(this.cursor) })}
-                    </div>
-                </div>
-                ${sky ? this.sky(level, view, elevation) : A}
-            </div>
-        `;
+    if (this.cursor === void 0) {
+      return seenOf(entity.state, entity.attributes);
+    }
+    const then = rowAt(this.history?.visibility ?? [], this.cursor);
+    return then && then.s in STATE_ICONS ? seenOf(then.s, then.a ?? {}) : { level: "none", view: "" };
   }
-  /** What the card is about and where. */
+  header(seen) {
+    const title = this.heading();
+    const where = seen.level === "none" ? "" : seen.view === "north" && seen.elevation !== void 0 ? this.text("view.north", { elevation: String(Math.round(seen.elevation)) }) : this.text(seen.view === "overhead" ? "view.overhead" : "view.not_visible");
+    const when = this.cursor === void 0 ? this.darkness("dark") : this.text("held.at", { time: this.clock(this.cursor) });
+    const sub = [where, when].filter(Boolean).join(" \xB7 ");
+    const level = this.text(seen.level === "none" ? "held.no_data" : `state.${seen.level}`);
+    return b2`<div class="top">
+            <div class="head">
+                <div class="look-header">
+                    ${this.disc(seen.level)}
+                    <span class="look-title" title=${title}>${title}</span>
+                    ${this.tappable("pill", this.config.entity, "pill", b2`${level}`)}
+                </div>
+                <div class="look-sub cut" title=${sub}>${sub}</div>
+            </div>
+            ${this.hasAttribute("in-dialog") ? b2`<button
+                          class="icon-button close"
+                          title=${this.text("card.close")}
+                          aria-label=${this.text("card.close")}
+                          @click=${() => this.closest("dialog")?.close()}
+                      >
+                          <ha-icon icon="mdi:close"></ha-icon>
+                      </button>` : A}
+        </div>`;
+  }
+  disc(level) {
+    const icon = iconModeOf(this.config) === "custom" ? this.config.icon : STATE_ICONS[level] ?? "mdi:help-circle-outline";
+    return icon ? b2`<div class="look-disc"><ha-icon .icon=${icon}></ha-icon></div>` : A;
+  }
+  /** A title of only spaces is none. */
   heading() {
-    const name = this.placeName();
-    return name ? this.text("header.title", { name }) : this.text("header.title_alone");
+    return this.config?.title ? this.config.title.trim() : this.text("card.title");
   }
   /** The place's name, its device's, as the integration names the device after the place. */
   placeName() {
     const device = this.hass.devices?.[this.hass.entities?.[this.config.entity]?.device_id ?? ""];
-    return device?.name_by_user || device?.name || void 0;
+    return device?.name_by_user || device?.name || String(this.hass.states[this.config.entity]?.attributes.friendly_name ?? "");
   }
-  darkness() {
-    const attributes = this.hass.states[this.config.entity].attributes;
-    const start = time(attributes.dark_start);
-    const end = time(attributes.dark_end);
-    if (attributes.dark === true) {
-      return end === void 0 ? this.text("dark.now") : this.text("dark.until", { end: this.clock(end) });
+  /** When it is dark, in the words of the header (`dark`) or the line (`line`). */
+  darkness(texts) {
+    const { dark, dark_start, dark_end } = this.hass.states[this.config.entity].attributes;
+    const start = time(dark_start);
+    const end = time(dark_end);
+    if (dark === true) {
+      return end === void 0 ? this.text(`${texts}.now`) : this.text(`${texts}.until`, { end: this.clock(end) });
     }
-    return start === void 0 ? this.text("dark.light") : this.text("dark.from", { start: this.clock(start) });
+    return start === void 0 ? this.text(`${texts}.light`) : this.text(`${texts}.from`, { start: this.clock(start) });
+  }
+  // ---- Tap, hold and double tap ----
+  /** A part that stands for a sensor, which a tap, a hold or a double tap acts on. */
+  tappable(part, entity, classes, content, title) {
+    if (!isTappable(this.config ?? {})) {
+      return b2`<div class=${classes} title=${title ?? A}>${content}</div>`;
+    }
+    const key = `${part} ${entity}`;
+    let gestures = this.gestures.get(key);
+    if (!gestures) {
+      gestures = new GestureDetector(
+        () => this.config,
+        (gesture) => this.act(entity, gesture)
+      );
+      this.gestures.set(key, gestures);
+    }
+    const detector = gestures;
+    return b2`<div
+            class=${classes}
+            title=${title ?? A}
+            role="button"
+            tabindex="0"
+            @pointerdown=${(event) => detector.pointerDown(event)}
+            @pointerup=${() => detector.pointerUp()}
+            @pointercancel=${() => detector.pointerUp()}
+            @pointerleave=${() => detector.pointerUp()}
+            @click=${() => detector.click()}
+            @keydown=${(event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        detector.click();
+      }
+    }}
+        >
+            ${content}
+        </div>`;
+  }
+  act(entity, gesture) {
+    const { tap_action, hold_action, double_tap_action } = this.config ?? {};
+    this.dispatchEvent(
+      new CustomEvent("hass-action", {
+        detail: { config: { entity, tap_action, hold_action, double_tap_action }, action: gesture },
+        bubbles: true,
+        composed: true
+      })
+    );
+  }
+  // ---- The map, the sky and the night's figures ----
+  /** The map at the left with the sky over the figures at the right. Without the map the sky takes its place. */
+  overview(sensors, seen, night, height) {
+    const map = shows(this.config, "show_map");
+    const sky = shows(this.config, "show_sky");
+    const tonight = shows(this.config, "show_tonight");
+    const alone = (drawing) => b2`<div class="alone">${drawing}</div>`;
+    if (!tonight) {
+      return b2`${map ? alone(this.map(sensors, height)) : A} ${sky ? alone(this.sky(seen, map ? SKY.map : height)) : A}`;
+    }
+    const figures = this.figures(sensors, night);
+    if (!map && !sky) {
+      return this.tiles(figures, true);
+    }
+    return b2`${map ? this.map(sensors, height) : alone(this.sky(seen, this.narrow ? SKY.narrowTiles : SKY.tiles))}
+            <div class="side">${map && sky ? this.sky(seen, SKY.small) : A} ${this.tiles(figures, false)}</div>`;
   }
   /** The sky seen from below: the rim is the horizon, the centre straight up, north at the top. */
-  sky(level, view, elevation) {
-    const size = this.width && this.width < 320 ? 84 : 100;
+  sky({ level, view, elevation }, size) {
     const c4 = size / 2;
     const r6 = c4 - 12;
     const at = (angle) => r6 * (1 - angle / 90);
@@ -1501,15 +2763,15 @@ var AuroraFinlandCard = class extends i4 {
       const radius = at(elevation);
       const x2 = radius * Math.sin(1.1);
       const y3 = c4 - radius * Math.cos(1.1);
-      aurora = w`<path class="aurora ${level}" d="M ${c4 - x2} ${y3} A ${radius} ${radius} 0 0 1 ${c4 + x2} ${y3}" />`;
+      aurora = w`<path class="arc" d="M ${c4 - x2} ${y3} A ${radius} ${radius} 0 0 1 ${c4 + x2} ${y3}" />`;
     } else if (view === "overhead") {
-      aurora = w`<g class="overhead ${level}" transform="rotate(-12 ${c4} ${c4})">
-                <ellipse cx=${c4} cy=${c4 - 4} rx=${r6 * 0.85} ry=${r6 * 0.28} opacity="0.35" />
-                <ellipse cx=${c4} cy=${c4 + 10} rx=${r6 * 0.7} ry=${r6 * 0.12} opacity="0.55" />
+      aurora = w`<g class="over" transform="rotate(-12 ${c4} ${c4})">
+                <ellipse cx=${c4} cy=${c4 - r6 * 0.1} rx=${r6 * 0.85} ry=${r6 * 0.28} opacity="0.35" />
+                <ellipse cx=${c4} cy=${c4 + r6 * 0.26} rx=${r6 * 0.7} ry=${r6 * 0.12} opacity="0.55" />
             </g>`;
     }
-    const label = (key, dx, dy) => w`<text class=${key === "north" ? "north" : ""} x=${c4 + dx * (r6 + 7)} y=${c4 + dy * (r6 + 7) + 3.5}>${this.text(`compass.${key}`)}</text>`;
-    return b2`<svg class="sky" width=${size} height=${size} aria-hidden="true">
+    const label = (key, dx, dy) => w`<text x=${c4 + dx * (r6 + 7)} y=${c4 + dy * (r6 + 7) + 3.7}>${this.text(`compass.${key}`)}</text>`;
+    return b2`<svg class="sky ${level}" width=${size} height=${size} aria-hidden="true">
             <circle class="dome" cx=${c4} cy=${c4} r=${r6} />
             <circle class="ring" cx=${c4} cy=${c4} r=${at(30)} />
             <circle class="ring" cx=${c4} cy=${c4} r=${at(60)} />
@@ -1518,225 +2780,140 @@ var AuroraFinlandCard = class extends i4 {
             ${label("north", 0, -1)} ${label("south", 0, 1)} ${label("east", 1, 0)} ${label("west", -1, 0)}
         </svg>`;
   }
-  boxes(sensors) {
-    const clouds = this.clouds(sensors);
-    const kp = this.kp(sensors);
-    const next = this.nextHour();
-    if (!clouds && !kp && !next) {
-      return A;
+  /** The night's clouds and highest Kp, where the place has the sensors for them, and the next hour's activity. */
+  figures(sensors, window2) {
+    const visibility = this.hass.states[this.config.entity];
+    const which = nightOver(Date.now(), window2, visibility) ? "next" : "tonight";
+    const figures = [];
+    if (sensors.clouds) {
+      const clouds = this.hass.states[sensors.clouds];
+      const mean = number(clouds?.state);
+      const start = time(visibility.attributes.dark_start);
+      const end = time(visibility.attributes.dark_end);
+      const night = start !== void 0 && end !== void 0 ? { start, end } : void 0;
+      const clearest = clearestInDark(cloudHours(void 0, clouds), night);
+      const detail = clearest ? this.text("tonight.clearest", { least: String(Math.round(clearest.cover)), hour: formatHour(this.hass, clearest.at) }) : this.text("tonight.no_clearest");
+      figures.push({
+        entity: sensors.clouds,
+        name: this.text(`tonight.clouds_${which}`),
+        short: this.text("tonight.clouds"),
+        value: mean === void 0 ? "\u2013" : `${Math.round(mean)} %`,
+        detail,
+        rowDetail: detail
+      });
     }
-    return b2`<div class="part boxes">
-            ${clouds ? b2`<div class="box">
-                          <div class="key">${this.text("tonight.clouds")}</div>
-                          <div class="value">${clouds.mean} %</div>
-                          <div class="detail">
-                              ${this.text("tonight.clouds_detail", { least: String(clouds.least), time: clouds.clearest })}
-                          </div>
-                      </div>` : A}
-            ${kp ? b2`<div class="box">
-                          <div class="key">${this.text("tonight.kp")}</div>
-                          <div class="value">${kp.value}</div>
-                          <div class="detail">${this.text("tonight.kp_detail", { start: kp.start, end: kp.end })}</div>
-                      </div>` : A}
-            ${next ? b2`<div class="box">
-                          <div class="key">${this.text("tonight.next_hour")}</div>
-                          <div class="value">≤ ${next}</div>
-                          <div class="detail">${this.text("tonight.next_hour_detail")}</div>
-                      </div>` : A}
+    if (sensors.kp) {
+      const kp = this.hass.states[sensors.kp];
+      const value = number(kp?.state);
+      const start = time(kp?.attributes.start);
+      const end = time(kp?.attributes.end);
+      const hours = value === void 0 || start === void 0 || end === void 0 ? void 0 : this.text("tonight.kp_hours", { start: formatHour(this.hass, start), end: formatHour(this.hass, end) });
+      figures.push({
+        entity: sensors.kp,
+        name: this.text(`tonight.kp_${which}`),
+        short: this.text("tonight.kp"),
+        value: value === void 0 ? "\u2013" : formatNumber(this.hass, value, 2),
+        detail: hours,
+        rowDetail: hours ?? "\u2013"
+      });
+    }
+    const level = String(visibility.attributes.next_hour_level ?? "");
+    figures.push({
+      entity: this.config.entity,
+      name: this.text("tonight.next_hour_long"),
+      short: this.text("tonight.next_hour"),
+      value: LEVELS.includes(level) ? this.text(`level.${level}`) : "\u2013",
+      word: true,
+      rowDetail: this.text("tonight.at_most")
+    });
+    return figures;
+  }
+  tiles(figures, row) {
+    return b2`<div class="tiles ${row ? "row" : ""}">
+            ${figures.map((figure) => {
+      const value = b2`<span class="tile-value ${figure.word ? "word" : ""}">${figure.value}</span>`;
+      return this.tappable(
+        "tile",
+        figure.entity,
+        "tile",
+        row ? b2`<span class="tile-name">${figure.short}</span>${value}<span class="tile-detail">${figure.rowDetail}</span>` : b2`<span class="tile-name cut">${figure.name}</span>
+                              <span class="tile-line"
+                                  >${value} ${figure.detail ? b2`<span class="tile-detail cut">${figure.detail}</span>` : A}</span
+                              >`,
+        [figure.name, figure.value, figure.detail].filter(Boolean).join(" \xB7 ")
+      );
+    })}
         </div>`;
   }
-  list(sensors) {
-    const clouds = this.clouds(sensors);
-    const kp = this.kp(sensors);
-    const next = this.nextHour();
-    if (!clouds && !kp && !next) {
-      return A;
-    }
-    const row = (key, value) => b2`<div class="row"><span>${this.text(key)}</span><span>${value}</span></div>`;
-    return b2`<div class="list">
-            ${clouds ? b2`${row("tonight.clouds", `${clouds.mean} %`)}${row("tonight.clearest", `${clouds.clearest}, ${clouds.least} %`)}` : A}
-            ${kp ? b2`${row("tonight.kp", kp.value)}${row("tonight.kp_peak", `${kp.start}\u2013${kp.end}`)}` : A}
-            ${next ? row("tonight.next_hour", `\u2264 ${next}`) : A}
+  /**
+   * The stations, coloured by their R-index against their lower limit at the moment shown, and the place among them.
+   * Without the timeline the night is replayed from here.
+   */
+  map(sensors, height) {
+    const scale = (height - 2 * MAP.margin) / (MAP.north - MAP.south);
+    const x2 = (longitude) => (longitude - MAP.west) * MAP.narrowing * scale;
+    const y3 = (latitude) => MAP.margin + (MAP.north - latitude) * scale;
+    const width = Math.ceil(x2(MAP.east));
+    const outline = FINLAND.map(([longitude, latitude]) => `${x2(longitude).toFixed(1)},${y3(latitude).toFixed(1)}`).join(" ");
+    return b2`<div class="map">
+            <svg width=${width} height=${height} role="img" aria-label=${this.text("map.label")}>
+                <polygon class="land" points=${outline} />
+                ${sensors.stations.map((station) => this.station(station, x2, y3))} ${this.place(x2, y3)}
+            </svg>
+            ${shows(this.config, "show_timeline") ? A : this.playButton("map-play")}
         </div>`;
   }
-  /** FMI's forecast of the next hour's most activity at the place, from the visibility sensor. */
-  nextHour() {
-    const value = number(this.hass.states[this.config.entity]?.attributes.next_hour);
-    return value === void 0 ? void 0 : new Intl.NumberFormat(this.language(), { maximumFractionDigits: 0 }).format(value);
-  }
-  clouds(sensors) {
-    const entity = sensors.clouds ? this.hass.states[sensors.clouds] : void 0;
-    const mean = number(entity?.state);
-    const least = number(entity?.attributes.least);
-    const clearest = time(entity?.attributes.clearest);
-    return mean === void 0 || least === void 0 || clearest === void 0 ? void 0 : { mean: Math.round(mean), least: Math.round(least), clearest: this.clock(clearest) };
-  }
-  kp(sensors) {
-    const entity = sensors.kp ? this.hass.states[sensors.kp] : void 0;
-    const value = number(entity?.state);
-    const start = time(entity?.attributes.start);
-    const end = time(entity?.attributes.end);
-    if (value === void 0 || start === void 0 || end === void 0) {
-      return void 0;
-    }
-    const format = new Intl.NumberFormat(this.language(), { maximumFractionDigits: 2 });
-    return { value: format.format(value), start: this.clock(start), end: this.clock(end) };
-  }
-  /** The stations, coloured by their R-index against their lower limit at the moment shown, and tonight's list beside. */
-  map(sensors, at, window2, beside, slider) {
-    const list = beside ? this.list(sensors) : A;
-    const height = MAP_HEIGHT;
-    const width = Math.round(height / 1.45);
-    const [lon0, lon1, lat0, lat1] = [19.8, 32.2, 57.9, 70.3];
-    const k2 = Math.cos(64 * Math.PI / 180);
-    const scale = Math.min((width - 8) / ((lon1 - lon0) * k2), (height - 8) / (lat1 - lat0));
-    const left = (width - (lon1 - lon0) * k2 * scale) / 2;
-    const point = (lon, lat) => [left + (lon - lon0) * k2 * scale, 4 + (lat1 - lat) * scale];
-    const outline = FINLAND.map(
-      ([lon, lat]) => point(lon, lat).map((v2) => v2.toFixed(1)).join(",")
-    ).join(" ");
-    const dots = sensors.stations.map((station) => this.dot(station, at, point, width > 150));
-    const drawing = b2`<svg
-            class="map"
-            width=${width}
-            height=${height}
-            role="img"
-            aria-label=${this.text("common.name")}
-            @pointerleave=${this.hideTip}
-        >
-            <polygon class="land" points=${outline} />
-            ${dots} ${this.place(at, point, [lon0, lon1, lat0, lat1])}
-        </svg>`;
-    const now = Date.now();
-    const controls = slider ? b2`<div class="scrub">
-                  ${this.playButton()}
-                  <input
-                      type="range"
-                      min=${window2.start}
-                      max=${now}
-                      step=${5 * 6e4}
-                      .value=${String(at)}
-                      @input=${(event) => this.scrubbed(Number(event.target.value), now)}
-                  />
-                  <span class="at">${this.clock(at)}</span>
-              </div>` : A;
-    return b2`<div class="map-row ${list === A ? "alone" : ""}">${drawing}${list}</div>
-            ${controls}`;
+  station(station, x2, y3) {
+    const value = this.cursor === void 0 ? number(this.hass.states[station.entity]?.state) : valueAt(this.history?.stations[station.entity] ?? [], this.cursor);
+    const ratio = value === void 0 ? 0 : value / station.lower;
+    const text = value === void 0 ? this.text("map.no_reading") : this.text("map.station", { value: String(Math.round(value)), lower: String(station.lower) });
+    const tip = (event) => this.showTip(event, station.name, [text]);
+    return w`<circle class="station ${value === void 0 ? "none" : ratioClass(ratio)}" cx=${x2(station.longitude)}
+            cy=${y3(station.latitude)} r=${3 + Math.min(ratio, 2) * 2.5} opacity=${value === void 0 ? 1 : 0.35 + Math.min(ratio, 1) * 0.55}
+            @pointerenter=${tip} @pointerdown=${tip} @pointerleave=${this.hideTip} />`;
   }
   /** The place itself among the stations, with its activity at the moment shown. Left out when it is off the map. */
-  place(at, point, [lon0, lon1, lat0, lat1]) {
-    const entity = this.hass.states[this.config.entity];
-    const latitude = number(entity.attributes.latitude);
-    const longitude = number(entity.attributes.longitude);
-    if (latitude === void 0 || longitude === void 0 || longitude < lon0 || longitude > lon1 || latitude < lat0 || latitude > lat1) {
+  place(x2, y3) {
+    const { attributes } = this.hass.states[this.config.entity];
+    const latitude = number(attributes.latitude);
+    const longitude = number(attributes.longitude);
+    if (latitude === void 0 || longitude === void 0) {
       return A;
     }
-    const name = this.placeName() ?? String(entity.attributes.friendly_name ?? "");
-    const ratio = this.cursor === void 0 ? number(entity.attributes.ratio) : valueAt(this.history?.ratio ?? [], at);
-    const tip = this.tipFor([ratio === void 0 ? name : this.text("map.place", { name, percent: String(Math.round(ratio * 100)) })]);
-    const [x2, y3] = point(longitude, latitude);
+    if (longitude < MAP.west || longitude > MAP.east || latitude < MAP.south || latitude > MAP.north) {
+      return A;
+    }
+    const ratio = this.cursor === void 0 ? number(attributes.ratio) : valueAt(this.history?.ratio ?? [], this.cursor);
+    const lines = ratio === void 0 ? [] : [this.text("map.place", { percent: String(Math.round(ratio * 100)) })];
+    const tip = (event) => this.showTip(event, this.placeName(), lines);
     return w`<g class="place" @pointerenter=${tip} @pointerdown=${tip} @pointerleave=${this.hideTip}>
-            <circle class="place-ring" cx=${x2} cy=${y3} r="5" /><circle class="place-dot" cx=${x2} cy=${y3} r="1.6" />
+            <circle cx=${x2(longitude)} cy=${y3(latitude)} r="5" /><circle cx=${x2(longitude)} cy=${y3(latitude)} r="1.6" />
         </g>`;
   }
-  tipFor(lines) {
-    return (event) => this.showTip(event, lines);
-  }
-  dot(station, at, point, labelled) {
-    const series = this.history?.stations[station.entity];
-    const current = number(this.hass.states[station.entity]?.state);
-    const value = this.cursor === void 0 ? current : series ? valueAt(series, at) : void 0;
-    const [x2, y3] = point(station.longitude, station.latitude);
-    if (value === void 0) {
-      return w`<circle class="dot none" cx=${x2} cy=${y3} r="3" @pointerenter=${this.tipFor([station.name])}
-                @pointerdown=${this.tipFor([station.name])} @pointerleave=${this.hideTip} />`;
-    }
-    const ratio = value / station.lower;
-    const tip = this.tipFor([
-      this.text("map.station", { name: station.name, value: String(Math.round(value)), lower: String(station.lower) })
-    ]);
-    return w`<circle class="dot ${ratioClass(ratio)}" cx=${x2} cy=${y3} r=${3 + Math.min(ratio, 2) * 2.5}
-                opacity=${0.35 + Math.min(ratio, 1) * 0.55} @pointerenter=${tip} @pointerdown=${tip}
-                @pointerleave=${this.hideTip} />
-            ${labelled ? w`<text class="code" x=${x2 + 9} y=${y3 + 3}>${station.name.slice(0, 3).toUpperCase()}</text>` : A}`;
-  }
-  timeline(sensors, window2, now, replay) {
-    const width = Math.max(120, this.width - 2 * PADDING);
-    const cloudsShown = shows(this.config, "show_clouds");
-    const kpShown = shows(this.config, "show_kp");
-    const height = cloudsShown || kpShown ? 96 : 70;
-    const pad = { left: 22, right: 6, top: 8, bottom: 16 };
-    const inner = { width: width - pad.left - pad.right, height: height - pad.top - pad.bottom };
-    const x2 = (at) => pad.left + (Math.min(Math.max(at, window2.start), window2.end) - window2.start) / (window2.end - window2.start) * inner.width;
+  // ---- The timeline ----
+  timeline(sensors, window2, now) {
+    const { states } = this.hass;
+    const visibility = states[this.config.entity];
+    const x2 = (at) => 100 * (Math.min(Math.max(at, window2.start), window2.end) - window2.start) / (window2.end - window2.start);
     const points = (this.history?.ratio ?? []).filter((point) => point.at >= window2.start && point.at <= now);
-    const top = Math.max(1.6, Math.ceil(Math.max(0, ...points.map((point) => point.value)) * 5) / 5 + 0.2);
-    const y3 = (value2) => pad.top + inner.height - Math.min(value2, top) / top * inner.height;
-    const bottom = pad.top + inner.height;
-    const parts = [];
-    const dark = darkIn([...this.history?.nights ?? [], ...nightsSeen(void 0, this.hass.states[this.config.entity])], window2);
-    if (dark) {
-      parts.push(
-        w`<rect class="night" x=${x2(dark.start)} y=${pad.top} width=${x2(dark.end) - x2(dark.start)} height=${inner.height} />`
-      );
-    }
-    if (cloudsShown && sensors.clouds) {
-      const slot = HOUR_MS / (window2.end - window2.start) * inner.width;
-      for (const hour of cloudHours(this.history?.clouds, this.hass.states[sensors.clouds])) {
-        if (hour.at < window2.start || hour.at >= window2.end) {
-          continue;
-        }
-        const bar = hour.cover / 100 * inner.height * 0.38;
-        parts.push(
-          w`<rect class="cloud ${hour.at + HOUR_MS <= now ? "past" : ""}" x=${x2(hour.at) + 0.75} y=${bottom - bar} width=${Math.max(1, slot - 1.5)} height=${bar} />`
-        );
-      }
-    }
-    const kp = kpShown && sensors.kp ? this.hass.states[sensors.kp] : void 0;
-    const kpStart = time(kp?.attributes.start);
-    const kpEnd = time(kp?.attributes.end);
-    const kpValue = number(kp?.state);
-    if (kpStart !== void 0 && kpEnd !== void 0 && kpValue !== void 0 && kpEnd > window2.start && kpStart < window2.end) {
-      const format = new Intl.NumberFormat(this.language(), { maximumFractionDigits: 1 });
-      parts.push(w`<rect class="kp" x=${x2(kpStart)} y=${pad.top} width=${x2(kpEnd) - x2(kpStart)} height="3" />
-                <text class="kp-label" x=${(x2(kpStart) + x2(kpEnd)) / 2} y=${pad.top + 13}>Kp ${format.format(kpValue)}</text>`);
-    }
-    parts.push(w`<line class="limit" x1=${pad.left} x2=${width - pad.right} y1=${y3(1)} y2=${y3(1)} />
-            <text class="axis end" x=${pad.left - 3} y=${y3(1) + 3}>1</text><text class="axis end" x=${pad.left - 3} y=${y3(0) + 3}>0</text>`);
-    if (points.length > 1) {
-      const steps = points.flatMap((point, index) => {
-        const next = points[index + 1]?.at ?? now;
-        return [`${x2(point.at).toFixed(1)},${y3(point.value).toFixed(1)}`, `${x2(next).toFixed(1)},${y3(point.value).toFixed(1)}`];
-      });
-      parts.push(w`<polygon class="area" points="${x2(points[0].at)},${bottom} ${steps.join(" ")} ${x2(now)},${bottom}" />
-                <polyline class="activity" points=${steps.join(" ")} />`);
-    }
-    for (let at = window2.start; at + 4 * HOUR_MS <= window2.end; at += 4 * HOUR_MS) {
-      parts.push(
-        w`<text class="axis ${at === window2.start ? "start" : "middle"}" x=${x2(at)} y=${height - 3}>${this.hour(at)}</text>`
-      );
-    }
-    parts.push(w`<text class="axis end" x=${x2(window2.end)} y=${height - 3}>${this.hour(window2.end)}</text>`);
-    if (now < window2.end) {
-      parts.push(w`<line class="now" x1=${x2(now)} x2=${x2(now)} y1=${pad.top} y2=${bottom} />`);
-    }
-    const value = this.cursor === void 0 ? void 0 : valueAt(points, this.cursor);
-    if (this.hovered !== void 0) {
-      parts.push(w`<line class="hover" x1=${x2(this.hovered)} x2=${x2(this.hovered)} y1=${pad.top} y2=${bottom} />`);
-    }
-    if (this.cursor !== void 0) {
-      parts.push(w`<line class="cursor" x1=${x2(this.cursor)} x2=${x2(this.cursor)} y1=${pad.top} y2=${bottom} />
-                ${value === void 0 ? A : w`<circle class="cursor-dot" cx=${x2(this.cursor)} cy=${y3(value)} r="3" />`}`);
-    }
-    const readout = this.cursor !== void 0 ? this.text("timeline.at", {
-      time: this.clock(this.cursor),
-      percent: value === void 0 ? "\u2013" : String(Math.round(value * 100))
-    }) : "";
+    const top = Math.max(1.6, ...points.map((point) => point.value)) * 1.12;
+    const y3 = (value) => 100 - 100 * value / top;
+    const dark = darkIn([...this.history?.nights ?? [], ...nightsSeen(void 0, visibility)], window2);
+    const clouds = shows(this.config, "show_clouds") && sensors.clouds ? cloudHours(this.history?.clouds, states[sensors.clouds]).filter((hour) => hour.at >= window2.start && hour.at < window2.end) : [];
+    const kp = shows(this.config, "show_kp") && sensors.kp ? states[sensors.kp] : void 0;
+    const peak = { start: time(kp?.attributes.start) ?? 0, end: time(kp?.attributes.end) ?? 0, value: number(kp?.state) };
+    const peaks = peak.value !== void 0 && peak.end > window2.start && peak.start < window2.end;
+    const slot = 100 * HOUR_MS / (window2.end - window2.start);
+    const steps = points.flatMap((point, index) => {
+      const next = points[index + 1]?.at ?? now;
+      return [`${x2(point.at).toFixed(2)},${y3(point.value).toFixed(2)}`, `${x2(next).toFixed(2)},${y3(point.value).toFixed(2)}`];
+    });
+    const upright = (name2, at) => w`<line class=${name2} x1=${x2(at)} x2=${x2(at)} y1="0" y2="100" />`;
     const moment = (event) => {
       const box = event.currentTarget.getBoundingClientRect();
-      const share = (event.clientX - box.left - pad.left) / inner.width;
-      return Math.min(Math.max(window2.start + share * (window2.end - window2.start), window2.start), window2.end);
+      const share = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1);
+      return window2.start + share * (window2.end - window2.start);
     };
-    const clouds = cloudsShown && sensors.clouds ? cloudHours(this.history?.clouds, this.hass.states[sensors.clouds]) : [];
     const move = (event) => {
       if (event.pointerType !== "mouse") {
         return;
@@ -1745,59 +2922,80 @@ var AuroraFinlandCard = class extends i4 {
       this.hovered = at;
       const activity = at <= now ? valueAt(points, at) : void 0;
       const cover = clouds.find((hour) => at >= hour.at && at < hour.at + HOUR_MS)?.cover;
-      this.showTip(event, [
-        this.text("tip.time", { time: this.clock(at) }),
+      this.showTip(event, this.text("tip.time", { time: this.clock(at) }), [
         ...activity === void 0 ? [] : [this.text("tip.activity", { percent: String(Math.round(activity * 100)) })],
-        ...cover === void 0 ? [] : [this.text("tip.clouds", { percent: String(cover) })]
+        ...cover === void 0 ? [] : [this.text("tip.clouds", { percent: String(Math.round(cover)) })],
+        ...peaks && at >= peak.start && at < peak.end ? [this.text("tip.kp", { value: formatNumber(this.hass, peak.value, 2) })] : []
       ]);
     };
     const leave = (event) => {
       this.hovered = void 0;
       this.hideTip(event);
     };
-    const hold = (event) => {
-      const at = moment(event);
-      this.stop();
-      this.cursor = at >= now ? void 0 : at;
-    };
-    const right = this.playing ? b2`${readout}${this.playButton()}` : this.cursor !== void 0 ? b2`${readout}${replay ? this.playButton() : A}<button class="now-chip" @click=${this.release}>
-                        ${this.text("held.now")}
-                    </button>` : replay ? this.playButton() : A;
-    return b2`<div class="head">
-                <span>${this.text("timeline.title")}</span>
-                <span class="head-right">${right}</span>
+    const held = this.cursor === void 0 ? void 0 : valueAt(points, this.cursor);
+    const name = this.cursor === void 0 ? this.text("timeline.title") : this.text("timeline.held", { percent: held === void 0 ? "\u2013" : String(Math.round(held * 100)) });
+    const night = this.text(nightOver(now, window2, visibility) ? "timeline.last" : "timeline.tonight");
+    const when = this.cursor === void 0 ? night : this.text("tip.time", { time: this.clock(this.cursor) });
+    return b2`<div class="timeline">
+            <div class="timeline-head">
+                <span class="cut" title="${when} · ${name}"><b>${when}</b> · ${name}</span>
+                ${this.cursor !== void 0 && !this.playing ? b2`<button class="look-pill" @click=${this.release}>${this.text("timeline.now")}</button>` : A}
+                ${shows(this.config, "show_map") ? this.playButton() : A}
             </div>
-            <svg class="timeline" width=${width} height=${height} @pointermove=${move} @pointerleave=${leave} @click=${hold}>${parts}</svg>
-            <div class="legend">
-                <span><i class="swatch activity"></i>${this.text("timeline.activity")}</span>
-                <span><i class="swatch limit"></i>${this.text("timeline.limit")}</span>
-                ${cloudsShown && sensors.clouds ? b2`<span><i class="swatch cloud"></i>${this.text("timeline.clouds")}</span>` : A}
-                ${kpShown && sensors.kp ? b2`<span><i class="swatch kp"></i>${this.text("timeline.kp")}</span>` : A}
-            </div>`;
+            <div
+                class="look-plot plot"
+                role="slider"
+                tabindex="0"
+                aria-label=${this.text("timeline.title")}
+                aria-valuemin=${window2.start}
+                aria-valuemax=${Math.min(now, window2.end)}
+                aria-valuenow=${this.cursor ?? Math.min(now, window2.end)}
+                aria-valuetext="${when} · ${name}"
+                @pointermove=${move}
+                @pointerleave=${leave}
+                @click=${(event) => this.hold(moment(event))}
+                @keydown=${this.moveAlong}
+            >
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    ${dark ? w`<rect class="night" x=${x2(dark.start)} width=${x2(dark.end) - x2(dark.start)} y="0" height="100" />` : A}
+                    ${clouds.map((hour) => {
+      const bar = hour.cover * 0.3;
+      return w`<rect class="cloud ${hour.at + HOUR_MS <= now ? "past" : ""}" x=${x2(hour.at) + slot * 0.06}
+                            width=${slot * 0.88} y=${100 - bar} height=${bar} />`;
+    })}
+                    <line class="limit" x1="0" x2="100" y1=${y3(1)} y2=${y3(1)} />
+                    ${steps.length ? w`<polygon class="area" points="${x2(points[0].at)},100 ${steps.join(" ")} ${x2(now)},100" />
+                                <polyline class="activity" points=${steps.join(" ")} />` : A}
+                    ${now < window2.end ? upright("now", now) : A}
+                    ${this.hovered === void 0 ? A : upright("hover", this.hovered)}
+                    ${this.cursor === void 0 ? A : upright("cursor", this.cursor)}
+                </svg>
+                ${peaks ? b2`<i class="peak" style="left: ${x2(peak.start)}%; width: ${x2(peak.end) - x2(peak.start)}%"></i>` : A}
+                <span class="look-plate scale" style="top: ${y3(1)}%">100 %</span>
+                ${steps.length || clouds.length || peaks ? b2`<span class="look-plate look-legend">
+                              ${steps.length ? b2`<span><i></i>${this.text("timeline.activity")}</span>` : A}
+                              ${clouds.length ? b2`<span><i class="clouds"></i>${this.text("timeline.clouds")}</span>` : A}
+                              ${peaks ? b2`<span><i class="kp"></i>${this.text("timeline.kp")}</span>` : A}
+                          </span>` : A}
+            </div>
+            <div class="axis">${hoursOf(window2).map((at) => b2`<span style="left: ${x2(at)}%">${formatHour(this.hass, at)}</span>`)}</div>
+        </div>`;
   }
-  playButton() {
+  playButton(classes = "") {
     const label = this.text(this.playing ? "timeline.pause" : "timeline.play");
-    return b2`<ha-icon-button class="play" .label=${label} title=${label} @click=${this.togglePlay}>
+    return b2`<button class="icon-button play ${classes}" title=${label} aria-label=${label} @click=${this.togglePlay}>
             <ha-icon .icon=${this.playing ? "mdi:pause" : "mdi:play"}></ha-icon>
-        </ha-icon-button>`;
+        </button>`;
   }
-  togglePlay() {
-    if (this.playing) {
-      this.stop();
-      return;
-    }
-    const start = nightWindow(Date.now(), this.timeZone()).start;
-    const step2 = Math.max(6e4, (Date.now() - start) * REPLAY_FRAME_MS / REPLAY_MS);
-    this.cursor ?? (this.cursor = start);
-    this.playing = true;
-    this.player = setInterval(() => {
-      const next = (this.cursor ?? start) + step2;
-      if (next >= Date.now()) {
-        this.release();
-      } else {
-        this.cursor = next;
-      }
-    }, REPLAY_FRAME_MS);
+  /** The part of the night shown that has gone by. */
+  span() {
+    const { start, end } = nightWindow(Date.now(), zoneOf(this.hass));
+    return { start, end: Math.min(Date.now(), end) };
+  }
+  /** Holds the card at a moment gone by. One still to come lets it go. */
+  hold(at) {
+    this.stop();
+    this.cursor = at >= Date.now() ? void 0 : at;
   }
   /** Stops a replay where it is, so the card stays held at that moment. */
   stop() {
@@ -1806,36 +3004,78 @@ var AuroraFinlandCard = class extends i4 {
     this.playing = false;
   }
   /** A tip for a mouse follows it. A tapped one stays a while, as lifting the finger counts as leaving. */
-  showTip(event, lines) {
+  showTip(event, title, lines) {
     const card = this.renderRoot.querySelector("ha-card")?.getBoundingClientRect();
     if (!card) {
       return;
     }
-    this.tip = { lines, x: event.clientX - card.left, y: event.clientY - card.top };
+    const x2 = event.clientX - card.left;
+    this.tip = { title, lines, x: x2, y: event.clientY - card.top, left: x2 > card.width / 2 };
     clearTimeout(this.tipTimer);
     if (event.pointerType !== "mouse") {
       this.tipTimer = setTimeout(() => this.tip = void 0, TAP_TIP_MS);
     }
   }
-  scrubbed(at, now) {
-    this.stop();
-    this.cursor = at >= now - 5 * 6e4 ? void 0 : at;
+  // ---- The line ----
+  line(seen) {
+    const main = this.text(`state.${seen.level}`);
+    const north = seen.view === "north" && seen.elevation !== void 0;
+    const elevation = String(Math.round(seen.elevation ?? 0));
+    const rest = north ? { long: this.text("line.north", { elevation }), short: `${elevation}\xB0`, icon: "mdi:compass-outline" } : seen.view === "overhead" ? { long: this.text("line.overhead"), icon: "mdi:arrow-up" } : { long: this.darkness("line"), icon: "mdi:weather-night" };
+    const label = [this.heading(), main, rest.long].filter(Boolean).join(", ");
+    return b2`<div
+            class="look-line look-line-inset look-fit-${this.lineFit.rest} ${seen.level}"
+            role="button"
+            tabindex="0"
+            aria-haspopup="dialog"
+            aria-label=${label}
+            title=${label}
+            @click=${this.openWhole}
+            @keydown=${(event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        this.openWhole();
+      }
+    }}
+        >
+            ${this.disc(seen.level)}
+            <span class="look-line-main">${main}</span>
+            ${lineRest([rest], this.lineFit)}
+        </div>`;
   }
+  stopFollowing() {
+    this.dialogResizes?.disconnect();
+    window.removeEventListener("resize", this.follow);
+    window.removeEventListener("scroll", this.follow, true);
+  }
+  // ---- The sensors and their history ----
   /** The place's sensors, looked up again only when the registry or the card's sensor changes. */
   sensors() {
-    const from = [this.hass?.entities, this.hass?.devices, this.config?.entity];
-    if (!this.found?.sensors.complete || from.some((item, index) => item !== this.found.from[index])) {
-      this.found = { from, sensors: placeSensors(this.hass, this.config.entity) };
+    const hass = this.hass;
+    const from = (unplaced) => [
+      hass.entities,
+      hass.devices,
+      this.config?.entity,
+      ...unplaced.map((entity) => hass.states[entity])
+    ];
+    const known = this.found;
+    if (known && from(known.sensors.unplaced).every((item, index) => item === known.from[index])) {
+      return known.sensors;
     }
-    return this.found.sensors;
+    const sensors = placeSensors(hass, this.config.entity);
+    this.found = { from: from(sensors.unplaced), sensors };
+    return sensors;
   }
   /** Reads the night's history once per window, sensor and map setting. Live states are added as they come. */
   readHistory() {
     const hass = this.hass;
-    if (!hass?.callWS || !this.config) {
+    if (!hass?.callWS || !this.config || this.isLine() || Date.now() < this.retryAt) {
       return;
     }
-    const window2 = nightWindow(Date.now(), this.timeZone());
+    if (!shows(this.config, "show_map") && !shows(this.config, "show_timeline")) {
+      return;
+    }
+    const window2 = nightWindow(Date.now(), zoneOf(this.hass));
     const sensors = this.sensors();
     const stations = shows(this.config, "show_map") ? sensors.stations.map((station) => station.entity) : [];
     const clouds = shows(this.config, "show_timeline") && shows(this.config, "show_clouds") ? sensors.clouds : void 0;
@@ -1868,6 +3108,7 @@ var AuroraFinlandCard = class extends i4 {
         if (this.history?.key !== key) {
           return;
         }
+        this.historyFailed = false;
         this.history = {
           key,
           ratio: ratioSeries(ratio[visibility], this.hass?.states[visibility]),
@@ -1880,6 +3121,11 @@ var AuroraFinlandCard = class extends i4 {
         };
       },
       (error) => {
+        if (this.history?.key !== key) {
+          return;
+        }
+        this.history = void 0;
+        this.retryAt = Date.now() + RETRY_MS;
         if (!this.historyFailed) {
           console.warn("aurora-finland-card: couldn't read the night's history", error);
           this.historyFailed = true;
@@ -1910,472 +3156,16 @@ var AuroraFinlandCard = class extends i4 {
       add(points, number(station?.state), time(station?.last_updated));
     }
   }
-  /** The height the parts need at the narrowest the card gets, from its settings alone. */
-  minimumHeight() {
-    const gap = 12;
-    const config = this.config;
-    let height = 2 * PADDING + (shows(config, "show_sky") ? 100 : 91);
-    if (shows(config, "show_map")) {
-      height += gap + MAP_HEIGHT + (shows(config, "show_timeline") ? 0 : 36);
-    } else if (shows(config, "show_tonight")) {
-      height += gap + 140;
-    }
-    if (shows(config, "show_timeline")) {
-      height += gap + (shows(config, "show_clouds") || shows(config, "show_kp") ? 151 : 116);
-    }
-    return height + 4;
-  }
-  measureSoon() {
-    cancelAnimationFrame(this.frame ?? 0);
-    this.frame = requestAnimationFrame(() => this.fillRows());
-  }
-  /**
-   * In a sections view whose rows are left automatic, the card takes the whole rows its content needs, or the half rows
-   * with `row_step: half`, so the cards under it stay on the rows. The room left over is split above and below the
-   * content, as the card has no title. A card held to a height that leaves less than a row over its content splits that
-   * room the same way, and more goes under the content.
-   */
-  fillRows() {
-    const card = this.renderRoot.querySelector("ha-card");
-    const content = card?.querySelector(":scope > .content");
-    if (!card || !content || !card.clientWidth) {
-      return;
-    }
-    const limit = fillLimit(this.config ?? {}, this.layout, this.minimumHeight());
-    const held = !limit && Boolean(heightStyle(this.config ?? {}, this.layout, this.minimumHeight()));
-    if (!limit && !held) {
-      this.filled = 0;
-      this.spare = 0;
-      return;
-    }
-    const last = content.lastElementChild;
-    if (!last) {
-      return;
-    }
-    const scale = drawnScale(card);
-    const style = getComputedStyle(content);
-    const top = px(style.paddingTop) - PADDING;
-    const needed = (last.getBoundingClientRect().bottom - card.getBoundingClientRect().top) / scale - top + PADDING + px(getComputedStyle(card).borderBottomWidth);
-    if (held) {
-      this.filled = 0;
-      this.spare = heldSpare(card.getBoundingClientRect().height / scale, needed);
-      return;
-    }
-    const filled = filledHeight(needed, this.config ?? {}, limit);
-    this.filled = filled;
-    this.spare = spareRoom(filled, needed);
-  }
-  cardStyle() {
-    const style = filledStyle(this.config ?? {}, this.layout, this.minimumHeight(), this.filled);
-    return this.spare ? [style, `--spare: ${this.spare}px`].filter(Boolean).join("; ") : style;
-  }
-  timeZone() {
-    return this.hass?.locale?.time_zone === "server" ? this.hass.config?.time_zone : void 0;
-  }
-  /** A time of day in the viewer's language and clock. */
+  // ---- Texts ----
   clock(at) {
-    return new Intl.DateTimeFormat(this.language(), {
-      hour: "numeric",
-      minute: "2-digit",
-      ...this.cycle(),
-      timeZone: this.timeZone()
-    }).format(at);
-  }
-  hour(at) {
-    return new Intl.DateTimeFormat(this.language(), { hour: "numeric", ...this.cycle(), timeZone: this.timeZone() }).format(at);
-  }
-  /** The user's choice of clock in their profile. hourCycle rather than hour12: false, which some engines turn into 24.00. */
-  cycle() {
-    switch (this.hass?.locale?.time_format) {
-      case "12":
-        return { hour12: true };
-      case "24":
-        return { hourCycle: "h23" };
-      case "system":
-        return new Intl.DateTimeFormat(void 0, { hour: "numeric" }).resolvedOptions().hour12 ? { hour12: true } : { hourCycle: "h23" };
-      default:
-        return {};
-    }
+    return formatClock(this.hass, at);
   }
   /** A text in the viewer's language, with `{name}` in it replaced, so a translation can put the value where it reads right. */
-  text(key, values = {}) {
-    return translate(this.language(), key).replace(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
-  }
-  language() {
-    return this.hass?.locale?.language ?? this.hass?.language ?? browserLanguage();
-  }
-  static get styles() {
-    return i`
-            :host {
-                --aurora-unlikely: var(--state-icon-color, #44739e);
-                --aurora-possible: var(--amber-color, #ffc107);
-                --aurora-likely: var(--green-color, #4caf50);
-            }
-            ha-card {
-                position: relative;
-                container-type: inline-size;
-                transition: none;
-                overflow: hidden;
-            }
-            /* Above the pointer, to its right, or to its left on the card's right half so it stays inside the card. */
-            .tip {
-                position: absolute;
-                z-index: 1;
-                transform: translate(10px, calc(-100% - 10px));
-                padding: 4px 8px;
-                border-radius: 4px;
-                background: var(--card-background-color, #fff);
-                box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
-                color: var(--primary-text-color);
-                font-size: 12px;
-                line-height: 1.4;
-                white-space: nowrap;
-                pointer-events: none;
-                font-variant-numeric: tabular-nums;
-            }
-            .tip.left {
-                transform: translate(calc(-100% - 10px), calc(-100% - 10px));
-            }
-            .now-chip {
-                height: 22px;
-                margin-left: 8px;
-                padding: 0 10px;
-                border: 1px solid var(--divider-color);
-                border-radius: 11px;
-                background: none;
-                color: var(--primary-color);
-                font: inherit;
-                cursor: pointer;
-            }
-            .place-ring {
-                fill: none;
-                stroke: var(--primary-text-color);
-                stroke-width: 1.5;
-            }
-            .place-dot {
-                fill: var(--primary-text-color);
-            }
-            .content {
-                display: flex;
-                flex-direction: column;
-                gap: 12px;
-                padding: calc(${PADDING}px + var(--spare, 0px) / 2) ${PADDING}px;
-            }
-            .message {
-                color: var(--secondary-text-color);
-            }
-            .header {
-                display: flex;
-                gap: 12px;
-                align-items: flex-start;
-            }
-            .grow {
-                flex: 1;
-                min-width: 0;
-            }
-            .state {
-                display: flex;
-                align-items: center;
-                gap: 12px;
-            }
-            .state-icon {
-                --mdc-icon-size: 32px;
-                flex: none;
-            }
-            .unlikely {
-                color: var(--aurora-unlikely);
-            }
-            .possible {
-                color: var(--aurora-possible);
-            }
-            .likely {
-                color: var(--aurora-likely);
-            }
-            .state-text {
-                min-width: 0;
-            }
-            .state-icon.none {
-                color: var(--disabled-text-color);
-            }
-            .title {
-                overflow: hidden;
-                font-size: 12px;
-                line-height: 16px;
-                color: var(--secondary-text-color);
-                white-space: nowrap;
-                text-overflow: ellipsis;
-            }
-            .level {
-                font-size: 19px;
-                font-weight: 500;
-                line-height: 1.3;
-                /* "Epätodennäköistä" is wider than the room beside the sky on the card picker's narrow preview. */
-                overflow-wrap: anywhere;
-            }
-            /* Below 340 px of card the longest state, "Epätodennäköistä", has no room beside the icon and the sky. The
-               icon goes, as the sky shows the state's colour. */
-            @container (max-width: 338px) {
-                .header.with-sky .state-icon {
-                    display: none;
-                }
-                .header.with-sky .level {
-                    font-size: 17px;
-                }
-            }
-            .where {
-                font-size: 13px;
-                color: var(--secondary-text-color);
-            }
-            .dark {
-                margin-top: 6px;
-                font-size: 12px;
-                color: var(--secondary-text-color);
-                opacity: 0.8;
-            }
-            svg text {
-                font-family: inherit;
-                font-size: 10px;
-                fill: var(--secondary-text-color);
-            }
-            .sky {
-                flex: none;
-                display: block;
-            }
-            .sky .dome {
-                fill: color-mix(in srgb, var(--primary-background-color) 70%, black);
-                stroke: var(--divider-color);
-            }
-            .sky .ring {
-                fill: none;
-                stroke: var(--divider-color);
-                stroke-dasharray: 2 3;
-            }
-            .sky .zenith {
-                fill: var(--secondary-text-color);
-            }
-            .sky text {
-                text-anchor: middle;
-            }
-            .sky text.north {
-                fill: var(--primary-text-color);
-                font-weight: 500;
-            }
-            .sky .aurora {
-                fill: none;
-                stroke: currentColor;
-                stroke-width: 7;
-                stroke-linecap: round;
-                opacity: 0.85;
-            }
-            .sky .overhead {
-                fill: currentColor;
-            }
-            .boxes {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-                gap: 8px;
-            }
-            .box {
-                background: color-mix(in srgb, var(--primary-text-color) 4%, transparent);
-                border-radius: 4px;
-                padding: 6px 8px;
-            }
-            .box .key,
-            .box .detail {
-                font-size: 11.5px;
-                color: var(--secondary-text-color);
-            }
-            .box .value {
-                font-size: 16px;
-                font-weight: 500;
-            }
-            .map-row {
-                display: flex;
-                gap: 12px;
-                align-items: center;
-            }
-            .map-row.alone {
-                justify-content: center;
-            }
-            .map {
-                flex: none;
-                display: block;
-            }
-            .map .land {
-                fill: color-mix(in srgb, var(--primary-text-color) 12%, transparent);
-                stroke: color-mix(in srgb, var(--primary-text-color) 25%, transparent);
-            }
-            .map .dot {
-                fill: var(--aurora-unlikely);
-            }
-            .map .dot.possible {
-                fill: var(--aurora-possible);
-            }
-            .map .dot.likely {
-                fill: var(--aurora-likely);
-            }
-            .map .dot.none {
-                fill: var(--disabled-text-color, #888);
-            }
-            .map .code {
-                font-size: 9px;
-            }
-            .list {
-                flex: 1;
-                min-width: 0;
-                font-size: 13px;
-            }
-            .list .row {
-                display: flex;
-                justify-content: space-between;
-                gap: 8px;
-                padding: 3px 0;
-            }
-            .list .row span:first-child {
-                color: var(--secondary-text-color);
-            }
-            .list .row span:last-child {
-                text-align: end;
-            }
-            .scrub {
-                display: flex;
-                align-items: center;
-                gap: 4px;
-                margin-top: 6px;
-            }
-            .scrub input {
-                flex: 1;
-                min-width: 0;
-                accent-color: var(--state-icon-color);
-            }
-            .scrub .at {
-                font-size: 12px;
-                font-variant-numeric: tabular-nums;
-                color: var(--secondary-text-color);
-                min-width: 40px;
-                text-align: end;
-            }
-            .head {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                gap: 8px;
-                min-height: 24px;
-                font-size: 12px;
-                color: var(--secondary-text-color);
-            }
-            .head-right {
-                display: flex;
-                align-items: center;
-                font-variant-numeric: tabular-nums;
-            }
-            /* HA renamed the button's size variable when it left mwc. Both are set, so older versions keep the size too. */
-            .play {
-                --ha-icon-button-size: 32px;
-                --mdc-icon-button-size: 32px;
-                --mdc-icon-size: 22px;
-                color: var(--state-icon-color);
-                margin: -4px -6px -4px 0;
-            }
-            .timeline {
-                display: block;
-                touch-action: pan-y;
-                cursor: crosshair;
-            }
-            /* A shade darker than the card in a dark theme, and a faint grey in a light one, where black would swamp it. */
-            .timeline .night {
-                fill: var(--primary-text-color);
-                opacity: 0.06;
-            }
-            .dark-theme .timeline .night {
-                fill: color-mix(in srgb, var(--primary-background-color) 55%, black);
-                opacity: 0.6;
-            }
-            .timeline .cloud {
-                fill: var(--primary-text-color);
-                opacity: 0.22;
-            }
-            .timeline .cloud.past {
-                opacity: 0.1;
-            }
-            .timeline .kp {
-                fill: var(--aurora-possible);
-            }
-            .timeline .kp-label {
-                fill: var(--aurora-possible);
-                text-anchor: middle;
-            }
-            .timeline .limit {
-                stroke: var(--aurora-likely);
-                stroke-dasharray: 3 3;
-                opacity: 0.7;
-            }
-            .timeline .axis.end {
-                text-anchor: end;
-            }
-            .timeline .axis.middle {
-                text-anchor: middle;
-            }
-            .timeline .area {
-                fill: var(--aurora-likely);
-                opacity: 0.16;
-            }
-            .timeline .activity {
-                fill: none;
-                stroke: var(--aurora-likely);
-                stroke-width: 1.6;
-            }
-            .timeline .now {
-                stroke: var(--secondary-text-color);
-                opacity: 0.5;
-            }
-            .timeline .hover {
-                stroke: var(--secondary-text-color);
-                stroke-dasharray: 2 2;
-            }
-            .timeline .cursor {
-                stroke: var(--state-icon-color);
-                stroke-width: 1.5;
-            }
-            .timeline .cursor-dot {
-                fill: var(--state-icon-color);
-            }
-            .legend {
-                display: flex;
-                flex-wrap: wrap;
-                justify-content: center;
-                gap: 2px 10px;
-                margin-top: 3px;
-                font-size: 11px;
-                color: var(--secondary-text-color);
-            }
-            .swatch {
-                display: inline-block;
-                width: 10px;
-                height: 3px;
-                margin-right: 4px;
-                vertical-align: middle;
-            }
-            .swatch.activity {
-                background: var(--aurora-likely);
-            }
-            .swatch.limit {
-                width: 12px;
-                background: repeating-linear-gradient(90deg, var(--aurora-likely) 0 3px, transparent 3px 6px);
-                opacity: 0.7;
-            }
-            .swatch.cloud {
-                width: 8px;
-                height: 8px;
-                background: var(--primary-text-color);
-                opacity: 0.4;
-            }
-            .swatch.kp {
-                background: var(--aurora-possible);
-            }
-        `;
+  text(key, values) {
+    return fill(translate(languageOf(this.hass), key), values);
   }
 };
+AuroraFinlandCard.styles = styles;
 __decorateClass([
   n4({ attribute: false })
 ], AuroraFinlandCard.prototype, "hass", 2);
@@ -2402,21 +3192,28 @@ __decorateClass([
 ], AuroraFinlandCard.prototype, "playing", 2);
 __decorateClass([
   r5()
-], AuroraFinlandCard.prototype, "width", 2);
-__decorateClass([
-  r5()
 ], AuroraFinlandCard.prototype, "tick", 2);
 __decorateClass([
   r5()
-], AuroraFinlandCard.prototype, "filled", 2);
+], AuroraFinlandCard.prototype, "narrow", 2);
 __decorateClass([
   r5()
-], AuroraFinlandCard.prototype, "spare", 2);
+], AuroraFinlandCard.prototype, "lineFit", 2);
+function fill(text, values = {}) {
+  return text.replace(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
+}
+function seenOf(level, attributes) {
+  return { level, view: String(attributes.view ?? ""), elevation: number(attributes.elevation) };
+}
 function ratioClass(ratio) {
   return ratio >= 1 ? "likely" : ratio >= 0.6 ? "possible" : "unlikely";
 }
-function px(value) {
-  return Number.parseFloat(value) || 0;
+function hoursOf(window2) {
+  const hours = [];
+  for (let at = window2.start; at + 4 * HOUR_MS <= window2.end; at += 4 * HOUR_MS) {
+    hours.push(at);
+  }
+  return [...hours, window2.end];
 }
 if (!customElements.get("aurora-finland-card")) {
   console.info(

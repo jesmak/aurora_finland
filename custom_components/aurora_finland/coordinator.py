@@ -64,8 +64,9 @@ class Stations:
     dark: bool
     # Tonight's dark hours, or the night going on now, by DARK_ELEVATION. None when no night comes.
     dark_hours: tuple[datetime | None, datetime | None] | None
-    # FMI's forecast of the next hour's most activity at the place's latitude.
+    # FMI's forecast of the next hour's most activity at the place's latitude, and its level.
     next_hour: float | None
+    next_hour_level: str | None
 
 
 class StationCoordinator(DataUpdateCoordinator[Stations]):
@@ -107,7 +108,7 @@ class StationCoordinator(DataUpdateCoordinator[Stations]):
             estimate,
             dark,
             dark_hours(self.latitude, self.longitude, now, -DARK_ELEVATION),
-            next_hour(r_index, activity, self.latitude),
+            *next_hour(r_index, activity, self.latitude),
         )
 
 
@@ -119,7 +120,6 @@ class KpCoordinator(DataUpdateCoordinator[KpTonight | None]):
         self._files = files
         self.latitude: float = entry.data[CONF_LATITUDE]
         self.longitude: float = entry.data[CONF_LONGITUDE]
-        self.night: tuple[datetime, datetime] | None = None
 
     async def _async_update_data(self) -> KpTonight | None:
         try:
@@ -127,8 +127,8 @@ class KpCoordinator(DataUpdateCoordinator[KpTonight | None]):
         except FeedError as err:
             raise UpdateFailed(str(err)) from err
         # Read again on every update, so tonight moves on with the clock.
-        self.night = night(self.latitude, self.longitude, dt_util.utcnow())
-        return kp_tonight(periods, self.night) if self.night else None
+        tonight = night(self.latitude, self.longitude, dt_util.utcnow())
+        return kp_tonight(periods, tonight) if tonight else None
 
 
 class CloudCoordinator(DataUpdateCoordinator[CloudsTonight | None]):

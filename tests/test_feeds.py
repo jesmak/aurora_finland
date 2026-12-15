@@ -34,8 +34,14 @@ def test_rx_with_a_station_missing_its_past_hour() -> None:
     # Masi has RX only, and its past hour is null in the real file too.
     assert stations["MAS"].past_hour is None
     assert stations["MAS"].next_hour_max is not None
-    # FMI writes this file's times without a colon in the offset.
-    assert stations["NUR"].time == datetime(2026, 1, 15, 20, 10, 10, tzinfo=UTC)
+    assert stations["MAS"].next_hour_level == "low"
+
+
+@pytest.mark.parametrize(("word", "level"), [("increased", "increased"), ("very high", "very_high"), ("Null", None), (None, None)])
+def test_rx_levels(word: str | None, level: str | None) -> None:
+    body = fixture("rx.json")
+    body["data"]["NUR"]["RXmax"]["activity level"] = word
+    assert parse_rx(body)["NUR"].next_hour_level == level
 
 
 @pytest.mark.parametrize("body", [None, [], {"info": {}}, {"data": []}])
@@ -47,7 +53,5 @@ def test_a_file_without_stations(body: object) -> None:
 def test_kp() -> None:
     periods = parse_kp(fixture("kp.json"))
     assert periods[0].start == datetime(2026, 1, 15, 12, tzinfo=UTC)
-    assert periods[0].observed
-    assert not periods[-1].observed
     with pytest.raises(FeedError):
         parse_kp({"error": "maintenance"})

@@ -136,7 +136,6 @@
         "time": "2026-01-15T20:28:00+00:00",
         "latitude": 69.76,
         "longitude": 27.01,
-        "unit_of_measurement": "nT/s",
         "state_class": "measurement",
         "friendly_name": "Kevo R-index"
       }
@@ -149,7 +148,6 @@
         "time": "2026-01-15T20:28:00+00:00",
         "latitude": 69.05,
         "longitude": 20.79,
-        "unit_of_measurement": "nT/s",
         "state_class": "measurement",
         "friendly_name": "Kilpisjärvi R-index"
       }
@@ -162,7 +160,6 @@
         "time": "2026-01-15T20:28:00+00:00",
         "latitude": 68.56,
         "longitude": 27.29,
-        "unit_of_measurement": "nT/s",
         "state_class": "measurement",
         "friendly_name": "Ivalo R-index"
       }
@@ -175,7 +172,6 @@
         "time": "2026-01-15T20:28:00+00:00",
         "latitude": 68.02,
         "longitude": 23.53,
-        "unit_of_measurement": "nT/s",
         "state_class": "measurement",
         "friendly_name": "Muonio R-index"
       }
@@ -188,7 +184,6 @@
         "time": "2026-01-15T20:28:00+00:00",
         "latitude": 66.9,
         "longitude": 24.08,
-        "unit_of_measurement": "nT/s",
         "state_class": "measurement",
         "friendly_name": "Pello R-index"
       }
@@ -201,7 +196,6 @@
         "time": "2026-01-15T20:28:00+00:00",
         "latitude": 65.9,
         "longitude": 26.41,
-        "unit_of_measurement": "nT/s",
         "state_class": "measurement",
         "friendly_name": "Ranua R-index"
       }
@@ -214,7 +208,6 @@
         "time": "2026-01-15T20:28:00+00:00",
         "latitude": 64.52,
         "longitude": 27.23,
-        "unit_of_measurement": "nT/s",
         "state_class": "measurement",
         "friendly_name": "Oulujärvi R-index"
       }
@@ -227,7 +220,6 @@
         "time": "2026-01-15T20:28:00+00:00",
         "latitude": 62.77,
         "longitude": 30.97,
-        "unit_of_measurement": "nT/s",
         "state_class": "measurement",
         "friendly_name": "Mekrijärvi R-index"
       }
@@ -240,7 +232,6 @@
         "time": "2026-01-15T20:28:00+00:00",
         "latitude": 62.25,
         "longitude": 26.6,
-        "unit_of_measurement": "nT/s",
         "state_class": "measurement",
         "friendly_name": "Hankasalmi R-index"
       }
@@ -253,7 +244,6 @@
         "time": "2026-01-15T20:28:00+00:00",
         "latitude": 60.5,
         "longitude": 24.65,
-        "unit_of_measurement": "nT/s",
         "state_class": "measurement",
         "friendly_name": "Nurmijärvi R-index"
       }
@@ -266,7 +256,6 @@
         "time": "2026-01-15T20:28:00+00:00",
         "latitude": 58.26,
         "longitude": 26.46,
-        "unit_of_measurement": "nT/s",
         "state_class": "measurement",
         "friendly_name": "Tartu R-index"
       }
@@ -281,6 +270,7 @@
         "dark_start": "2026-01-15T14:41:12+00:00",
         "dark_end": "2026-01-16T05:21:47+00:00",
         "next_hour": 182.4,
+        "next_hour_level": "high",
         "latitude": 62.89,
         "longitude": 27.68,
         "friendly_name": "Kuopio Aurora visibility"
@@ -359,7 +349,6 @@
     "sensor.oulujarvi_activity": {
       "state": "164.0",
       "attributes": {
-        "unit_of_measurement": "nT",
         "state_class": "measurement",
         "friendly_name": "Oulujärvi Activity, past hour"
       }
@@ -367,7 +356,6 @@
     "sensor.oulujarvi_activity_next_hour": {
       "state": "210.0",
       "attributes": {
-        "unit_of_measurement": "nT",
         "state_class": "measurement",
         "friendly_name": "Oulujärvi Activity, next hour at most"
       }
@@ -375,7 +363,6 @@
     "sensor.mekrijarvi_activity": {
       "state": "118.0",
       "attributes": {
-        "unit_of_measurement": "nT",
         "state_class": "measurement",
         "friendly_name": "Mekrijärvi Activity, past hour"
       }
@@ -383,7 +370,6 @@
     "sensor.mekrijarvi_activity_next_hour": {
       "state": "155.0",
       "attributes": {
-        "unit_of_measurement": "nT",
         "state_class": "measurement",
         "friendly_name": "Mekrijärvi Activity, next hour at most"
       }
@@ -8476,8 +8462,7 @@
       "card": {
         "type": "custom:aurora-finland-card",
         "entity": "sensor.kuopio_aurora_visibility",
-        "show_map": true,
-        "show_sky": false
+        "show_map": true
       }
     }
   ]

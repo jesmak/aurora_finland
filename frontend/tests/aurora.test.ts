@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+    clearestInDark,
     cloudHours,
     darkIn,
+    nightOver,
     nightWindow,
     nightsSeen,
     placeSensors,
@@ -99,11 +101,11 @@ describe("placeSensors", () => {
         home.states["sensor.south_r"] = entity("sensor.south_r", "unavailable");
         const sensors = placeSensors(home, "sensor.testikyla_visibility");
         expect(sensors.stations.map((station) => station.entity)).toEqual(["sensor.north_r"]);
-        expect(sensors.complete).toBe(false);
+        expect(sensors.unplaced).toEqual(["sensor.south_r"]);
     });
 
     it("finds nothing for an entity that isn't in the registry", () => {
-        expect(placeSensors(hass(), "sensor.nowhere")).toEqual({ visibility: "sensor.nowhere", stations: [], complete: true });
+        expect(placeSensors(hass(), "sensor.nowhere")).toEqual({ visibility: "sensor.nowhere", stations: [], unplaced: [] });
     });
 
     it("lists the integration's visibility sensors for the picker", () => {
@@ -256,5 +258,42 @@ describe("cloudHours", () => {
         ] as HistoryRow[];
         const now = entity("sensor.c", "30", { hours: [hour("18:00", 30)] });
         expect(cloudHours(rows, now).map((item) => item.cover)).toEqual([80, 50, 30]);
+    });
+});
+
+describe("clearestInDark", () => {
+    const at = (hour: number) => Date.UTC(2026, 0, 15, hour);
+    const hours = (...covers: number[]) => covers.map((cover, index) => ({ at: at(13 + index), cover }));
+    const night = { start: at(14) + 30 * 60_000, end: at(17) };
+
+    it("leaves out a clearer hour before it is dark, and takes the one it gets dark in", () => {
+        expect(clearestInDark(hours(0, 20, 60, 40, 10), night)).toEqual({ at: at(14), cover: 20 });
+    });
+
+    it("gives none when every dark hour is as cloudy, whatever the light ones are", () => {
+        expect(clearestInDark(hours(0, 100, 100, 100), night)).toBeUndefined();
+    });
+
+    it("gives none without dark hours", () => {
+        expect(clearestInDark(hours(0, 20), undefined)).toBeUndefined();
+        expect(clearestInDark([], night)).toBeUndefined();
+    });
+});
+
+describe("nightOver", () => {
+    const window = { start: Date.UTC(2026, 0, 15, 10), end: Date.UTC(2026, 0, 16, 6) };
+    const dark = (start: string) => entity("sensor.testikyla_visibility", "unlikely", { dark_start: start });
+
+    it("is the night going on until the morning", () => {
+        expect(nightOver(Date.UTC(2026, 0, 15, 11), window, dark("2026-01-15T14:30:00Z"))).toBe(false);
+        expect(nightOver(Date.UTC(2026, 0, 16, 1), window, dark("2026-01-15T14:30:00Z"))).toBe(false);
+    });
+
+    it("is the one gone from dawn, when the sensor has moved on to the next night", () => {
+        expect(nightOver(Date.UTC(2026, 0, 16, 5), window, dark("2026-01-16T14:30:00Z"))).toBe(true);
+    });
+
+    it("is the one gone from the window's end, with no next night either", () => {
+        expect(nightOver(window.end, window, undefined)).toBe(true);
     });
 });

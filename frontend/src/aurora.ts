@@ -2,13 +2,15 @@
  * What the card reads from Home Assistant: the place's sensors, found from its visibility sensor through the registry,
  * the night's window, and the night's activity from the recorder's history.
  */
+import { once } from "./format";
 import type { HassEntity, HomeAssistant } from "./hass";
 
-export const DOMAIN = "aurora_finland";
+const DOMAIN = "aurora_finland";
 
 /** The night's timeline runs from noon to eight the next morning, by the clock of the zone the card shows. */
 const WINDOW_START_HOUR = 12;
 const WINDOW_END_HOUR = 8;
+export const HOUR_MS = 3_600_000;
 
 export interface Station {
     name: string;
@@ -24,8 +26,8 @@ export interface Sensors {
     kp?: string;
     clouds?: string;
     stations: Station[];
-    /** False while a station's sensor has no state yet to give its place, so the lookup is worth repeating. */
-    complete: boolean;
+    /** The stations' sensors whose state doesn't give their place, as one that is unavailable. They aren't in `stations`. */
+    unplaced: string[];
 }
 
 /** Every visibility sensor of the integration, for the editor's picker and a new card's default. */
@@ -43,7 +45,7 @@ export function visibilitySensors(hass: HomeAssistant): string[] {
 export function placeSensors(hass: HomeAssistant, visibility: string): Sensors {
     const entries = Object.values(hass.entities ?? {}).filter((entry) => entry?.platform === DOMAIN);
     const place = hass.entities?.[visibility]?.device_id;
-    const sensors: Sensors = { visibility, stations: [], complete: true };
+    const sensors: Sensors = { visibility, stations: [], unplaced: [] };
     if (!place) {
         return sensors;
     }
@@ -65,7 +67,7 @@ export function placeSensors(hass: HomeAssistant, visibility: string): Sensors {
                 const name = device?.name_by_user || device?.name || entry.entity_id;
                 sensors.stations.push({ name, entity: entry.entity_id, latitude, longitude, lower });
             } else {
-                sensors.complete = false;
+                sensors.unplaced.push(entry.entity_id);
             }
         }
     }
@@ -136,6 +138,15 @@ export function nightsSeen(rows: HistoryRow[] | undefined, current: HassEntity |
  */
 export function darkIn(nights: Night[], window: { start: number; end: number }): Night | undefined {
     return nights.filter((night) => night.end > window.start && night.start < window.end).pop();
+}
+
+/**
+ * Whether the night on the timeline is the one just gone, in the morning, when the tonight figures are already of the
+ * coming one: from the window's end, or from dawn when that comes first.
+ */
+export function nightOver(now: number, window: { start: number; end: number }, visibility: HassEntity | undefined): boolean {
+    const start = time(visibility?.attributes.dark_start);
+    return now >= window.end || (start !== undefined && start >= window.end);
 }
 
 /** A row of the recorder's compressed history: the state, its attributes and when it was last updated, in seconds. */
@@ -227,6 +238,17 @@ export function cloudHours(rows: HistoryRow[] | undefined, current: HassEntity |
     return [...cover].map(([at, value]) => ({ at, cover: value })).sort((a, b) => a.at - b.at);
 }
 
+/**
+ * The clearest hour of those given that fall on the dark hours, the first of equals. Undefined when none of them is dark,
+ * and when they are all equally cloudy, as none is then clearer than the rest.
+ */
+export function clearestInDark(hours: CloudHour[], night: Night | undefined): CloudHour | undefined {
+    const dark = night ? hours.filter((hour) => hour.at + HOUR_MS > night.start && hour.at < night.end) : [];
+    const covers = dark.map((hour) => hour.cover);
+    const least = Math.min(...covers);
+    return least < Math.max(...covers) ? dark.find((hour) => hour.cover === least) : undefined;
+}
+
 /** How far a time zone's clock is ahead of UTC at a moment, in milliseconds. */
 function offset(at: number, timeZone?: string): number {
     const { year, month, day, hour, minute, second } = clock(at, timeZone);
@@ -235,16 +257,21 @@ function offset(at: number, timeZone?: string): number {
 
 /** What a time zone's clock and calendar read at a moment, by their parts rather than a formatted string's layout. */
 function clock(at: number, timeZone?: string): Record<"year" | "month" | "day" | "hour" | "minute" | "second", number> {
-    const parts = new Intl.DateTimeFormat("en-US", {
-        timeZone,
-        hourCycle: "h23",
-        year: "numeric",
-        month: "numeric",
-        day: "numeric",
-        hour: "numeric",
-        minute: "numeric",
-        second: "numeric",
-    }).formatToParts(at);
+    const format = once(
+        `clock|${timeZone}`,
+        () =>
+            new Intl.DateTimeFormat("en-US", {
+                timeZone,
+                hourCycle: "h23",
+                year: "numeric",
+                month: "numeric",
+                day: "numeric",
+                hour: "numeric",
+                minute: "numeric",
+                second: "numeric",
+            }),
+    );
+    const parts = format.formatToParts(at);
     const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((item) => item.type === type)?.value);
     return {
         year: part("year"),
