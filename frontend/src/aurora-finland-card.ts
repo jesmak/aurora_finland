@@ -10,8 +10,6 @@ import { LitElement, html, nothing, svg } from "lit";
 import type { PropertyValues, SVGTemplateResult, TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
-import { GestureDetector, isTappable } from "./actions";
-import type { Gesture } from "./actions";
 import {
     HOUR_MS,
     clearestInDark,
@@ -28,6 +26,7 @@ import {
     time,
     valueAt,
     visibilitySensors,
+    isVisibility,
 } from "./aurora";
 import type { HistoryRow, Night, Point, Sensors, Station } from "./aurora";
 import { CARD_VERSION } from "./const";
@@ -36,11 +35,11 @@ import { FINLAND } from "./finland";
 import { formatClock, formatHour, formatNumber, languageOf, zoneOf } from "./format";
 import type { HomeAssistant } from "./hass";
 import { browserLanguage, translate } from "./localize/localize";
-import { lineRest, measureLine, placeDialog } from "./look";
+import { lineRest, measureLine, nothingToShow, placeDialog, problem } from "./look";
 import type { LineFit, LinePart } from "./look";
 import { heightPx, overviewPx, removedOptions, rowsOf, validChartRows, validHeight } from "./size";
 import { styles } from "./styles";
-import { ICON_MODES, LAYOUTS, iconModeOf, shows } from "./types";
+import { CHART_ROWS, ICON_MODES, LAYOUTS, iconModeOf, shows } from "./types";
 import type { AuroraCardConfig } from "./types";
 
 const TICK_MS = 60_000;
@@ -64,6 +63,8 @@ const MAP = { west: 19.8, east: 32.2, south: 57.9, north: 70.3, narrowing: Math.
 const SKY = { small: 80, map: 150, tiles: 170, narrowTiles: 130 };
 
 interface History {
+    /** Whether it has been read, and not only asked for. */
+    read: boolean;
     /** What the history was read for: the window, the sensors and whether the map needs the stations'. */
     key: string;
     ratio: Point[];
@@ -132,8 +133,6 @@ export class AuroraFinlandCard extends LitElement {
     private player?: ReturnType<typeof setInterval>;
     private observed?: Element;
     private inner?: AuroraFinlandCard;
-    /** One for each part, so quick taps on two parts aren't a double tap on either. */
-    private readonly gestures = new Map<string, GestureDetector>();
     private readonly resizes = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => this.measure());
 
     public static getConfigElement(): HTMLElement {
@@ -149,8 +148,14 @@ export class AuroraFinlandCard extends LitElement {
         const fail = (key: string, values?: Record<string, string>) => {
             throw new Error(fill(translate(browserLanguage(), `error.${key}`), values));
         };
-        if (!config?.entity || typeof config.entity !== "string") {
+        if (config.entity != null && typeof config.entity !== "string") {
             fail("invalid_configuration");
+        }
+        if (config.icon != null && typeof config.icon !== "string") {
+            fail("invalid_icon");
+        }
+        if (config.icon_color != null && typeof config.icon_color !== "boolean") {
+            fail("invalid_icon_color");
         }
         const removed = removedOptions(config);
         if (removed.length) {
@@ -169,7 +174,12 @@ export class AuroraFinlandCard extends LitElement {
             fail("invalid_height");
         }
         // YAML reads a title such as 2026 as a number.
-        this.config = { ...config, title: config.title === undefined || config.title === null ? undefined : String(config.title) };
+        this.config = {
+            ...config,
+            entity: config.entity ?? "",
+            icon: config.icon?.trim() || undefined,
+            title: config.title === undefined || config.title === null ? undefined : String(config.title),
+        };
     }
 
     // ---- The height ----
@@ -206,8 +216,6 @@ export class AuroraFinlandCard extends LitElement {
         this.history = undefined;
         this.resizes?.disconnect();
         this.observed = undefined;
-        this.gestures.forEach((gestures) => gestures.dispose());
-        this.gestures.clear();
         this.stopFollowing();
         // Off the page a dialog keeps its open attribute, and would come back open but no longer placed over the card.
         this.renderRoot.querySelector<HTMLDialogElement>("dialog[open]")?.close();
@@ -278,10 +286,10 @@ export class AuroraFinlandCard extends LitElement {
         }
         const { config } = this;
         const height = heightPx(config, this.layout === "grid");
-        const card = (content: TemplateResult) =>
-            html`<ha-card class=${this.hass?.themes?.darkMode ? "dark" : ""} style="height: ${height}px">${content}</ha-card>`;
+        const classes = [this.hass.themes?.darkMode ? "dark" : "", config.icon_color === false ? "" : "tinted"].join(" ");
+        const card = (content: TemplateResult) => html`<ha-card class=${classes} style="height: ${height}px">${content}</ha-card>`;
         if (!((this.hass.states[config.entity]?.state ?? "") in STATE_ICONS)) {
-            return card(html`<div class="message">${this.text("error.unavailable")}</div>`);
+            return card(this.trouble());
         }
         const seen = this.seen();
         if (this.isLine()) {
@@ -319,6 +327,39 @@ export class AuroraFinlandCard extends LitElement {
         );
     }
 
+    /** The card without an estimate to show, with only its own icon and title over the reason. */
+    private trouble(): TemplateResult {
+        const { entity, title } = this.config!;
+        const icon = iconModeOf(this.config!) === "custom" && this.config!.icon;
+        const beside = this.isLine();
+        const message = this.reason(entity, beside);
+        if (beside) {
+            return message;
+        }
+        const own = title?.trim();
+        const header =
+            icon || own
+                ? html`<div class="look-header">
+                      ${icon ? html`<div class="look-disc"><ha-icon .icon=${icon}></ha-icon></div>` : nothing}
+                      ${own ? html`<span class="look-title" title=${own}>${own}</span>` : nothing}
+                  </div>`
+                : nothing;
+        return html`<div class="card">${header} ${message}</div>`;
+    }
+
+    private reason(entity: string, beside: boolean): TemplateResult {
+        const { states, entities } = this.hass!;
+        if (!entity) {
+            return problem("setup", this.text("common.choose_entity"), { beside });
+        }
+        if (!states[entity]) {
+            return problem("missing", this.text("common.no_entity"), { ids: [entity], beside });
+        }
+        return isVisibility(entities?.[entity])
+            ? problem("unavailable", this.text("common.unavailable"), { beside })
+            : problem("missing", this.text("common.wrong_entity"), { ids: [entity], beside });
+    }
+
     /** The visibility now, or as it was at the moment held, where the history has it. */
     private seen(): Seen {
         const entity = this.hass!.states[this.config!.entity]!;
@@ -345,7 +386,7 @@ export class AuroraFinlandCard extends LitElement {
                 <div class="look-header">
                     ${this.disc(seen.level)}
                     <span class="look-title" title=${title}>${title}</span>
-                    ${this.tappable("pill", this.config!.entity, "pill", html`${level}`)}
+                    <button class="pill" @click=${() => this.moreInfo(this.config!.entity)}>${level}</button>
                 </div>
                 <div class="look-sub cut" title=${sub}>${sub}</div>
             </div>
@@ -391,53 +432,8 @@ export class AuroraFinlandCard extends LitElement {
         return start === undefined ? this.text(`${texts}.light`) : this.text(`${texts}.from`, { start: this.clock(start) });
     }
 
-    // ---- Tap, hold and double tap ----
-
-    /** A part that stands for a sensor, which a tap, a hold or a double tap acts on. */
-    private tappable(part: string, entity: string, classes: string, content: TemplateResult, title?: string): TemplateResult {
-        if (!isTappable(this.config ?? {})) {
-            return html`<div class=${classes} title=${title ?? nothing}>${content}</div>`;
-        }
-        const key = `${part} ${entity}`;
-        let gestures = this.gestures.get(key);
-        if (!gestures) {
-            gestures = new GestureDetector(
-                () => this.config,
-                (gesture) => this.act(entity, gesture),
-            );
-            this.gestures.set(key, gestures);
-        }
-        const detector = gestures;
-        return html`<div
-            class=${classes}
-            title=${title ?? nothing}
-            role="button"
-            tabindex="0"
-            @pointerdown=${(event: PointerEvent) => detector.pointerDown(event)}
-            @pointerup=${() => detector.pointerUp()}
-            @pointercancel=${() => detector.pointerUp()}
-            @pointerleave=${() => detector.pointerUp()}
-            @click=${() => detector.click()}
-            @keydown=${(event: KeyboardEvent) => {
-                if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    detector.click();
-                }
-            }}
-        >
-            ${content}
-        </div>`;
-    }
-
-    private act(entity: string, gesture: Gesture): void {
-        const { tap_action, hold_action, double_tap_action } = this.config ?? {};
-        this.dispatchEvent(
-            new CustomEvent("hass-action", {
-                detail: { config: { entity, tap_action, hold_action, double_tap_action }, action: gesture },
-                bubbles: true,
-                composed: true,
-            }),
-        );
+    private moreInfo(entityId: string): void {
+        this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
     }
 
     // ---- The map, the sky and the night's figures ----
@@ -546,18 +542,23 @@ export class AuroraFinlandCard extends LitElement {
         return html`<div class="tiles ${row ? "row" : ""}">
             ${figures.map((figure) => {
                 const value = html`<span class="tile-value ${figure.word ? "word" : ""}">${figure.value}</span>`;
-                return this.tappable(
-                    "tile",
-                    figure.entity,
-                    "tile",
-                    row
-                        ? html`<span class="tile-name">${figure.short}</span>${value}<span class="tile-detail">${figure.rowDetail}</span>`
-                        : html`<span class="tile-name cut">${figure.name}</span>
-                              <span class="tile-line"
-                                  >${value} ${figure.detail ? html`<span class="tile-detail cut">${figure.detail}</span>` : nothing}</span
-                              >`,
-                    [figure.name, figure.value, figure.detail].filter(Boolean).join(" · "),
-                );
+                return html`<button
+                    class="tile"
+                    title=${[figure.name, figure.value, figure.detail].filter(Boolean).join(" · ")}
+                    @click=${() => this.moreInfo(figure.entity)}
+                >
+                    ${
+                        row
+                            ? html`<span class="tile-name">${figure.short}</span>${value}<span class="tile-detail"
+                                      >${figure.rowDetail}</span
+                                  >`
+                            : html`<span class="tile-name cut">${figure.name}</span>
+                                  <span class="tile-line"
+                                      >${value}
+                                      ${figure.detail ? html`<span class="tile-detail cut">${figure.detail}</span>` : nothing}</span
+                                  >`
+                    }
+                </button>`;
             })}
         </div>`;
     }
@@ -673,6 +674,7 @@ export class AuroraFinlandCard extends LitElement {
                 : this.text("timeline.held", { percent: held === undefined ? "–" : String(Math.round(held * 100)) });
         const night = this.text(nightOver(now, window, visibility) ? "timeline.last" : "timeline.tonight");
         const when = this.cursor === undefined ? night : this.text("tip.time", { time: this.clock(this.cursor) });
+        const message = points.length ? nothing : this.noActivity();
         return html`<div class="timeline">
             <div class="timeline-head">
                 <span class="cut" title="${when} · ${name}"><b>${when}</b> · ${name}</span>
@@ -708,7 +710,7 @@ export class AuroraFinlandCard extends LitElement {
                         return svg`<rect class="cloud ${hour.at + HOUR_MS <= now ? "past" : ""}" x=${x(hour.at) + slot * 0.06}
                             width=${slot * 0.88} y=${100 - bar} height=${bar} />`;
                     })}
-                    <line class="limit" x1="0" x2="100" y1=${y(1)} y2=${y(1)} />
+                    ${message === nothing ? svg`<line class="limit" x1="0" x2="100" y1=${y(1)} y2=${y(1)} />` : nothing}
                     ${
                         steps.length
                             ? svg`<polygon class="area" points="${x(points[0].at)},100 ${steps.join(" ")} ${x(now)},100" />
@@ -720,7 +722,7 @@ export class AuroraFinlandCard extends LitElement {
                     ${this.cursor === undefined ? nothing : upright("cursor", this.cursor)}
                 </svg>
                 ${peaks ? html`<i class="peak" style="left: ${x(peak.start)}%; width: ${x(peak.end) - x(peak.start)}%"></i>` : nothing}
-                <span class="look-plate scale" style="top: ${y(1)}%">100 %</span>
+                ${message === nothing ? html`<span class="look-plate scale" style="top: ${y(1)}%">100 %</span>` : message}
                 ${
                     steps.length || clouds.length || peaks
                         ? html`<span class="look-plate look-legend">
@@ -733,6 +735,16 @@ export class AuroraFinlandCard extends LitElement {
             </div>
             <div class="axis">${hoursOf(window).map((at) => html`<span style="left: ${x(at)}%">${formatHour(this.hass, at)}</span>`)}</div>
         </div>`;
+    }
+
+    /** Why the timeline has no activity, once its history has been read or has failed to be. */
+    private noActivity(): TemplateResult | typeof nothing {
+        // In one row's plot the text fits only beside its icon.
+        const at = { middle: true, beside: (this.config!.chart_rows ?? CHART_ROWS.preferred) === 1 };
+        if (this.historyFailed) {
+            return nothingToShow("mdi:cloud-off-outline", this.text("timeline.failed"), at);
+        }
+        return this.history?.read ? nothingToShow("mdi:chart-line", this.text("timeline.empty"), at) : nothing;
     }
 
     private playButton(classes = ""): TemplateResult {
@@ -938,6 +950,10 @@ export class AuroraFinlandCard extends LitElement {
         if (!shows(this.config, "show_map") && !shows(this.config, "show_timeline")) {
             return;
         }
+        // Without a visibility sensor the card shows only a problem, and a failed read would delay the chosen one's.
+        if (!isVisibility(hass.entities?.[this.config.entity])) {
+            return;
+        }
         const window = nightWindow(Date.now(), zoneOf(this.hass));
         const sensors = this.sensors();
         const stations = shows(this.config, "show_map") ? sensors.stations.map((station) => station.entity) : [];
@@ -950,7 +966,7 @@ export class AuroraFinlandCard extends LitElement {
         if (this.history && !this.history.key.startsWith(`${window.start}|`)) {
             this.release();
         }
-        this.history = { key, ratio: [], stations: {}, nights: [], clouds: [], visibility: [] };
+        this.history = { read: false, key, ratio: [], stations: {}, nights: [], clouds: [], visibility: [] };
         const start = new Date(window.start).toISOString();
         const visibility = this.config.entity;
         const read = <T>(message: Record<string, unknown>) =>
@@ -977,6 +993,7 @@ export class AuroraFinlandCard extends LitElement {
                 }
                 this.historyFailed = false;
                 this.history = {
+                    read: true,
                     key,
                     ratio: ratioSeries(ratio[visibility], this.hass?.states[visibility]),
                     nights: nightsSeen(ratio[visibility], this.hass?.states[visibility]),

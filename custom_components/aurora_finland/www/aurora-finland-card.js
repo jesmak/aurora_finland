@@ -596,75 +596,25 @@ function r5(r6) {
   return n4({ ...r6, state: true, attribute: false });
 }
 
-// src/actions.ts
-var HOLD_MS = 500;
-var DOUBLE_TAP_MS = 250;
-function hasAction(action) {
-  return action !== void 0 && action.action !== "none";
-}
-function isTappable(config) {
-  return config.tap_action === void 0 || hasAction(config.tap_action) || hasAction(config.hold_action) || hasAction(config.double_tap_action);
-}
-var GestureDetector = class {
-  constructor(config, fire) {
-    this.config = config;
-    this.fire = fire;
-    this.held = false;
-  }
-  pointerDown(event) {
-    this.held = false;
-    clearTimeout(this.holdTimer);
-    if (event.button === 0 && hasAction(this.config()?.hold_action)) {
-      this.holdTimer = setTimeout(() => {
-        this.held = true;
-        this.fire("hold");
-      }, HOLD_MS);
-    }
-  }
-  pointerUp() {
-    clearTimeout(this.holdTimer);
-  }
-  click() {
-    if (this.held) {
-      this.held = false;
-      return;
-    }
-    if (!hasAction(this.config()?.double_tap_action)) {
-      this.fire("tap");
-      return;
-    }
-    if (this.tapTimer !== void 0) {
-      clearTimeout(this.tapTimer);
-      this.tapTimer = void 0;
-      this.fire("double_tap");
-      return;
-    }
-    this.tapTimer = setTimeout(() => {
-      this.tapTimer = void 0;
-      this.fire("tap");
-    }, DOUBLE_TAP_MS);
-  }
-  dispose() {
-    clearTimeout(this.holdTimer);
-    clearTimeout(this.tapTimer);
-    this.tapTimer = void 0;
-  }
-};
-
 // src/localize/languages/en.json
 var en_default = {
   common: {
     name: "Aurora Finland",
-    description: "The aurora's visibility at a place, tonight's clouds and Kp, and the night's activity"
+    description: "The aurora's visibility at a place, tonight's clouds and Kp, and the night's activity",
+    choose_entity: "Select a visibility sensor in the card's settings",
+    no_entity: "Visibility sensor not found",
+    wrong_entity: "The selected sensor is not a visibility sensor",
+    unavailable: "The visibility estimate is not available right now"
   },
   error: {
-    invalid_configuration: "Choose a visibility sensor of Aurora Finland",
+    invalid_configuration: "Invalid configuration",
     removed_options: "These options are gone and must be removed from the card. {options}. The card's height now follows from its other options.",
     invalid_layout: "layout must be full or line",
     invalid_icon_mode: "icon_mode must be auto or custom",
+    invalid_icon: "icon must be text, such as mdi:star",
+    invalid_icon_color: "icon_color must be true or false",
     invalid_chart_rows: "chart_rows must be a whole number from 1 to 8",
-    invalid_height: "height must be a positive number of pixels",
-    unavailable: "The visibility estimate is unavailable"
+    invalid_height: "height must be a positive number of pixels"
   },
   card: {
     title: "Aurora",
@@ -731,7 +681,9 @@ var en_default = {
     kp: "Kp's peak",
     play: "Replay the night",
     pause: "Pause",
-    now: "Now"
+    now: "Now",
+    empty: "No data",
+    failed: "The history is not available right now"
   },
   map: {
     label: "The stations' activity on a map",
@@ -754,12 +706,13 @@ var en_default = {
     layout_full: "Full",
     layout_line: "Line",
     title: "Title",
-    title_helper: "Left empty, the title shown is Aurora. If a space is set as its content, the title is hidden.",
-    icon_mode: "Icon choice",
-    icon_mode_auto: "By the visibility",
-    icon_mode_custom: "Custom icon",
-    icon: "Icon",
+    title_helper: "Left empty, the title shown is {title}. If a space is set as its content, the title is hidden.",
+    icon_mode: "Icon",
+    icon_mode_auto: "Automatic",
+    icon_mode_custom: "Custom",
+    icon: "Custom icon",
     icon_helper: "Left empty, no icon is shown",
+    icon_color: "Colour the icon by state",
     entity: "Visibility sensor",
     entity_helper: "The place's visibility sensor, through which the card finds its other sensors",
     shown: "Details shown",
@@ -770,11 +723,7 @@ var en_default = {
     chart_rows: "Height of the timeline, in rows",
     chart_rows_helper: "Rows mean the rows of a sections view",
     show_clouds: "Clouds on the timeline",
-    show_kp: "Kp's peak on the timeline",
-    interactions: "Interactions",
-    tap_action: "Tap",
-    hold_action: "Hold",
-    double_tap_action: "Double tap"
+    show_kp: "Kp's peak on the timeline"
   }
 };
 
@@ -782,16 +731,21 @@ var en_default = {
 var fi_default = {
   common: {
     name: "Aurora Finland",
-    description: "Revontulten n\xE4kyvyys paikassa, t\xE4m\xE4n y\xF6n pilvet ja Kp sek\xE4 y\xF6n aktiivisuus"
+    description: "Revontulten n\xE4kyvyys paikassa, t\xE4m\xE4n y\xF6n pilvet ja Kp sek\xE4 y\xF6n aktiivisuus",
+    choose_entity: "Valitse n\xE4kyvyysarvio kortin asetuksista",
+    no_entity: "N\xE4kyvyysarviota ei l\xF6ydy",
+    wrong_entity: "Valittu anturi ei ole n\xE4kyvyysarvio",
+    unavailable: "N\xE4kyvyysarvio ei ole juuri nyt saatavilla"
   },
   error: {
-    invalid_configuration: "Valitse Aurora Finlandin n\xE4kyvyysarvio",
+    invalid_configuration: "Virheellinen konfiguraatio",
     removed_options: "N\xE4m\xE4 asetukset on poistettu, ja ne on otettava pois kortilta. {options}. Kortin korkeus m\xE4\xE4r\xE4ytyy nyt sen muista asetuksista.",
     invalid_layout: "Asettelun (layout) on oltava full tai line",
-    invalid_icon_mode: "Kuvakkeen valinnan (icon_mode) on oltava auto tai custom",
+    invalid_icon_mode: "Kuvakkeen (icon_mode) on oltava auto tai custom",
+    invalid_icon: "Kuvakkeen (icon) on oltava teksti\xE4, esimerkiksi mdi:star",
+    invalid_icon_color: "Kuvakkeen v\xE4rityksen (icon_color) on oltava true tai false",
     invalid_chart_rows: "Aikajanan korkeuden (chart_rows) on oltava kokonaisluku v\xE4lilt\xE4 1\u20138",
-    invalid_height: "Korkeuden (height) on oltava positiivinen luku pikselein\xE4",
-    unavailable: "N\xE4kyvyysarvio ei ole saatavilla"
+    invalid_height: "Korkeuden (height) on oltava positiivinen luku pikselein\xE4"
   },
   card: {
     title: "Revontulet",
@@ -858,7 +812,9 @@ var fi_default = {
     kp: "Kp-huippu",
     play: "Toista y\xF6",
     pause: "Pys\xE4yt\xE4",
-    now: "Nyt"
+    now: "Nyt",
+    empty: "Ei tietoja",
+    failed: "Historia ei ole juuri nyt saatavilla"
   },
   map: {
     label: "Asemien aktiivisuus kartalla",
@@ -881,14 +837,15 @@ var fi_default = {
     layout_full: "T\xE4ysi",
     layout_line: "Rivi",
     title: "Otsikko",
-    title_helper: "Tyhj\xE4ksi j\xE4tettyn\xE4 otsikkona n\xE4ytet\xE4\xE4n Revontulet. Jos sis\xE4ll\xF6ksi asetetaan v\xE4lily\xF6nti, otsikko piilotetaan.",
-    icon_mode: "Kuvakkeen valinta",
-    icon_mode_auto: "N\xE4kyvyyden mukaan",
-    icon_mode_custom: "Oma kuvake",
-    icon: "Kuvake",
+    title_helper: "Tyhj\xE4ksi j\xE4tettyn\xE4 otsikkona n\xE4ytet\xE4\xE4n {title}. Jos sis\xE4ll\xF6ksi asetetaan v\xE4lily\xF6nti, otsikko piilotetaan.",
+    icon_mode: "Kuvake",
+    icon_mode_auto: "Automaattinen",
+    icon_mode_custom: "Oma",
+    icon: "Oma kuvake",
     icon_helper: "Tyhj\xE4ksi j\xE4tettyn\xE4 kuvaketta ei n\xE4ytet\xE4",
+    icon_color: "V\xE4rit\xE4 kuvake tilan mukaan",
     entity: "N\xE4kyvyysarvio",
-    entity_helper: "Paikan n\xE4kyvyysarvio, jonka kautta kortti l\xF6yt\xE4\xE4 paikan muut sensorit",
+    entity_helper: "Paikan n\xE4kyvyysarvio, jonka kautta kortti l\xF6yt\xE4\xE4 paikan muut anturit",
     shown: "N\xE4ytett\xE4v\xE4t tiedot",
     show_map: "Asemakartta",
     show_sky: "Taivas ja katselusuunta",
@@ -897,11 +854,7 @@ var fi_default = {
     chart_rows: "Aikajanan korkeus rivein\xE4",
     chart_rows_helper: "Riveill\xE4 tarkoitetaan osiot-n\xE4kym\xE4n rivej\xE4",
     show_clouds: "Pilvet aikajanalla",
-    show_kp: "Kp-huippu aikajanalla",
-    interactions: "Toiminnot",
-    tap_action: "Napautus",
-    hold_action: "Pitk\xE4 painallus",
-    double_tap_action: "Kaksoisnapautus"
+    show_kp: "Kp-huippu aikajanalla"
   }
 };
 
@@ -994,8 +947,11 @@ var DOMAIN = "aurora_finland";
 var WINDOW_START_HOUR = 12;
 var WINDOW_END_HOUR = 8;
 var HOUR_MS = 36e5;
+function isVisibility(entry) {
+  return entry?.platform === DOMAIN && entry.translation_key === "visibility";
+}
 function visibilitySensors(hass) {
-  return Object.values(hass.entities ?? {}).filter((entry) => entry?.platform === DOMAIN && entry.translation_key === "visibility").map((entry) => entry.entity_id).sort();
+  return Object.values(hass.entities ?? {}).filter(isVisibility).map((entry) => entry.entity_id).sort();
 }
 function placeSensors(hass, visibility) {
   const entries = Object.values(hass.entities ?? {}).filter((entry) => entry?.platform === DOMAIN);
@@ -1174,10 +1130,10 @@ function clock(at, timeZone) {
 var CARD_VERSION = "2.0.0";
 
 // src/editor-parts.ts
-function helperOf(text, name) {
+function helperOf(text, name, title = "") {
   const key = `editor.${name}_helper`;
   const helper = text(key);
-  return helper === key ? void 0 : helper;
+  return helper === key ? void 0 : helper.replace("{title}", () => title);
 }
 function dropdown(name, values, text) {
   return {
@@ -1188,18 +1144,6 @@ function dropdown(name, values, text) {
 }
 function layoutField(layouts, text) {
   return dropdown("layout", layouts, text);
-}
-function interactionsSection() {
-  return {
-    type: "expandable",
-    name: "interactions",
-    flatten: true,
-    schema: [
-      { name: "tap_action", selector: { ui_action: { default_action: "more-info" } } },
-      { name: "hold_action", selector: { ui_action: { default_action: "none" } } },
-      { name: "double_tap_action", selector: { ui_action: { default_action: "none" } } }
-    ]
-  };
 }
 function shownField(offered, label) {
   return {
@@ -1256,7 +1200,7 @@ function iconModeOf(config) {
 }
 
 // src/editor.ts
-var FORM_DEFAULTS = { ...DEFAULTS, layout: "full", chart_rows: CHART_ROWS.preferred };
+var FORM_DEFAULTS = { ...DEFAULTS, layout: "full", icon_color: true, chart_rows: CHART_ROWS.preferred };
 var AuroraFinlandCardEditor = class extends i4 {
   constructor() {
     super(...arguments);
@@ -1276,25 +1220,26 @@ var AuroraFinlandCardEditor = class extends i4 {
             .data=${{ ...FORM_DEFAULTS, ...this.config, icon_mode: iconModeOf(this.config), shown }}
             .schema=${this.schema(this.hass)}
             .computeLabel=${(entry) => this.text(`editor.${entry.name}`)}
-            .computeHelper=${(entry) => helperOf((key) => this.text(key), entry.name)}
+            .computeHelper=${(entry) => helperOf((key) => this.text(key), entry.name, this.text("card.title"))}
             @value-changed=${this.valueChanged}
         ></ha-form>`;
   }
   schema(hass) {
     const text = (key) => this.text(key);
+    const custom = iconModeOf(this.config) === "custom";
     return [
       layoutField(LAYOUTS, text),
       { name: "title", selector: { text: {} } },
       dropdown("icon_mode", ICON_MODES, text),
-      ...iconModeOf(this.config) === "custom" ? [{ name: "icon", selector: { icon: {} } }] : [],
+      ...custom ? [{ name: "icon", selector: { icon: {} } }] : [],
+      ...custom && !this.config.icon?.trim() ? [] : [{ name: "icon_color", selector: { boolean: {} } }],
       { name: "entity", required: true, selector: { entity: { include_entities: visibilitySensors(hass) } } },
       shownField(PARTS, (part) => this.text(`editor.${part}`)),
       ...shows(this.config, "show_timeline") ? [
         { name: "chart_rows", selector: { number: { min: CHART_ROWS.least, max: CHART_ROWS.most, step: 1, mode: "box" } } },
         { name: "show_clouds", selector: { boolean: {} } },
         { name: "show_kp", selector: { boolean: {} } }
-      ] : [],
-      interactionsSection()
+      ] : []
     ];
   }
   valueChanged(event) {
@@ -1795,6 +1740,208 @@ var lookTip = /* @__PURE__ */ (() => i`
         display: none;
     }
 `)();
+var PROBLEM_ICONS = {
+  /** Nothing has been chosen in the card's settings yet. */
+  setup: "mdi:cog-outline",
+  /** What is chosen doesn't exist, or the card can't draw it. */
+  missing: "mdi:help-circle-outline",
+  /** It exists, but has no data right now. */
+  unavailable: "mdi:cloud-off-outline"
+};
+var IDS_GAP_PX = 6;
+var IDS_EDGE_PX = 8;
+var lookMessage = /* @__PURE__ */ (() => i`
+    .look-message {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        font-size: 13px;
+        line-height: 18px;
+        color: var(--secondary-text-color);
+        --mdc-icon-size: 20px;
+    }
+
+    .look-message > ha-icon {
+        flex: none;
+        display: flex;
+    }
+
+    .look-message-text {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .look-header + .look-message:not(.look-middle) {
+        margin-top: 8px;
+    }
+
+    .look-message.look-middle {
+        flex: 1 1 auto;
+        box-sizing: border-box;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .look-message.look-middle:not(.look-beside) {
+        flex-direction: column;
+        gap: 6px;
+        --mdc-icon-size: 24px;
+    }
+
+    .look-plot > .look-message.look-middle {
+        position: absolute;
+        inset: 0;
+        padding: 0 12px;
+    }
+
+    /* Beside its icon the text has one line, and the button after it stays whole. */
+    .look-message.look-beside .look-message-text {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .look-message.look-beside .look-message-words {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* A 24 px target that leaves the line 18 px high. */
+    .look-ids-button {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        width: 24px;
+        height: 24px;
+        margin: -3px 0;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        vertical-align: middle;
+        line-height: 0;
+        background: none;
+        color: inherit;
+        cursor: pointer;
+        --mdc-icon-size: 16px;
+    }
+
+    .look-ids-button ha-icon {
+        display: flex;
+    }
+
+    .look-ids-button.look-pinned {
+        background: color-mix(in srgb, var(--secondary-text-color) 16%, transparent);
+    }
+
+    .look-ids-button:focus-visible {
+        outline: 2px solid var(--primary-color);
+    }
+
+    @media (hover: hover) {
+        .look-ids-button:hover {
+            background: color-mix(in srgb, var(--secondary-text-color) 16%, transparent);
+        }
+    }
+
+    /* The tooltip's box, in the top layer, where no card clips it. */
+    .look-ids {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        box-sizing: border-box;
+        max-width: calc(100vw - 16px);
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.25));
+        background: var(--card-background-color, #fff);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        color: var(--primary-text-color);
+        font-size: 11px;
+        line-height: 15px;
+        text-align: start;
+        overflow-wrap: anywhere;
+        user-select: text;
+    }
+`)();
+var shownIds;
+function hideIds() {
+  shownIds?.togglePopover(false);
+}
+function showIds(button) {
+  const popup = button.nextElementSibling;
+  popup.togglePopover(true);
+  const at = button.getBoundingClientRect();
+  const { offsetWidth: width, offsetHeight: height } = popup;
+  const left = Math.min(at.left + at.width / 2 - width / 2, window.innerWidth - width - IDS_EDGE_PX);
+  const above = at.top - IDS_GAP_PX - height;
+  popup.style.left = `${Math.max(left, IDS_EDGE_PX)}px`;
+  popup.style.top = `${above >= IDS_EDGE_PX ? above : at.bottom + IDS_GAP_PX}px`;
+  shownIds = popup;
+  window.addEventListener("scroll", hideIds, true);
+}
+function enterIds(event) {
+  const button = event.currentTarget;
+  button.popoverTargetElement = button.nextElementSibling;
+  if (event.pointerType === "mouse" && !button.classList.contains("look-pinned")) showIds(button);
+}
+function leaveIds(event) {
+  const button = event.currentTarget;
+  if (event.pointerType === "mouse" && !button.classList.contains("look-pinned")) {
+    button.nextElementSibling.togglePopover(false);
+  }
+}
+function pinIds(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  const button = event.currentTarget;
+  if (button.classList.toggle("look-pinned")) showIds(button);
+  else button.nextElementSibling.togglePopover(false);
+}
+function closingIds(event) {
+  if (event.newState !== "closed") return;
+  const popup = event.currentTarget;
+  popup.previousElementSibling?.classList.remove("look-pinned");
+  if (shownIds === popup) {
+    shownIds = void 0;
+    window.removeEventListener("scroll", hideIds, true);
+  }
+}
+function idsInfo(ids) {
+  return b2`<button
+            class="look-ids-button"
+            type="button"
+            aria-label=${ids.join(", ")}
+            @pointerenter=${enterIds}
+            @pointerleave=${leaveIds}
+            @click=${pinIds}
+        >
+            <ha-icon icon="mdi:information-outline"></ha-icon>
+        </button>
+        <div class="look-ids" popover="auto" @beforetoggle=${closingIds} @click=${(event) => event.stopPropagation()}>
+            ${ids.map((id) => b2`<div>${id}</div>`)}
+        </div>`;
+}
+function message(classes, icon, text, ids) {
+  return b2`<div class="look-message ${classes}">
+        <ha-icon icon=${icon}></ha-icon>
+        <div class="look-message-text">
+            <span class="look-message-words" title=${classes.includes("look-beside") ? text : A}>${text}</span>
+            ${ids.length ? idsInfo(ids) : A}
+        </div>
+    </div>`;
+}
+function problem(kind, text, { ids = [], beside = false } = {}) {
+  return message(beside ? "look-middle look-beside" : "look-middle", PROBLEM_ICONS[kind], text, ids);
+}
+function nothingToShow(icon, text, { middle = false, beside = false } = {}) {
+  return message(`${middle ? "look-middle" : ""} ${middle && beside ? "look-beside" : ""}`.trim(), icon, text, []);
+}
 var DIALOG_MIN_PX = 320;
 var DIALOG_EDGE_PX = 8;
 var lookDialog = /* @__PURE__ */ (() => i`
@@ -1804,6 +1951,8 @@ var lookDialog = /* @__PURE__ */ (() => i`
         margin: 0;
         box-sizing: border-box;
         flex-direction: column;
+        /* The browser's own limit leaves a dialog narrower than its card in a narrow window. */
+        max-width: none;
         max-height: min(70vh, 480px);
         border: 1px solid var(--ha-card-border-color, var(--divider-color, #e0e0e0));
         border-radius: var(--ha-card-border-radius, 12px);
@@ -1826,6 +1975,31 @@ var lookDialog = /* @__PURE__ */ (() => i`
         background: rgba(0, 0, 0, 0.2);
     }
 
+    /* A dialog over a whole card dims that card alone. The backdrop stays, clear, as it takes the clicks beside it. */
+    .look-dims {
+        position: relative;
+    }
+
+    .look-dims dialog::backdrop {
+        background: none;
+    }
+
+    .look-dims:has(dialog:modal)::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        border-radius: inherit;
+        background: rgba(0, 0, 0, 0.6);
+        animation: look-dim-in var(--ha-animation-duration-normal, 250ms) ease;
+    }
+
+    @keyframes look-dim-in {
+        from {
+            opacity: 0;
+        }
+    }
+
     @keyframes look-dialog-in {
         from {
             opacity: 0;
@@ -1834,7 +2008,8 @@ var lookDialog = /* @__PURE__ */ (() => i`
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .look-dialog {
+        .look-dialog,
+        .look-dims:has(dialog:modal)::after {
             animation: none;
         }
     }
@@ -1907,6 +2082,7 @@ var styles = [
   lookTip,
   lookLine,
   lookDialog,
+  lookMessage,
   i`
         :host {
             display: block;
@@ -1942,10 +2118,14 @@ var styles = [
             --tone: var(--aurora-none);
         }
 
+        .tinted > .card,
+        .tinted > .look-line {
+            --look-state: var(--tone);
+        }
+
         /* The parts' heights and gaps are what size.ts adds up. */
         .card {
             --pad: 16px;
-            --look-state: var(--tone);
             box-sizing: border-box;
             height: 100%;
             padding: var(--pad);
@@ -1984,14 +2164,16 @@ var styles = [
 
         button {
             font: inherit;
+            color: inherit;
+            cursor: pointer;
         }
-        [role="button"] {
+        .look-line {
             cursor: pointer;
             -webkit-touch-callout: none;
             user-select: none;
         }
-        .icon-button:focus-visible,
-        [role="button"]:focus-visible,
+        button:focus-visible,
+        .look-line:focus-visible,
         .plot:focus-visible {
             outline: 2px solid var(--primary-color);
             outline-offset: 1px;
@@ -2089,7 +2271,9 @@ var styles = [
             justify-content: center;
             /* 6 px above and below, so three fit in a column under the sky. */
             padding: 6px 10px;
+            border: 0;
             border-radius: 12px;
+            text-align: start;
             background: color-mix(in srgb, var(--secondary-text-color) 6%, transparent);
             white-space: nowrap;
         }
@@ -2319,23 +2503,14 @@ var styles = [
             font-weight: 600;
         }
 
-        .message {
-            position: absolute;
-            inset: 0;
-            display: grid;
-            place-content: center;
-            padding: 12px;
-            text-align: center;
-            font-size: 13px;
-            line-height: 18px;
-            color: var(--secondary-text-color);
+        /* A problem on the line. */
+        ha-card > .look-message {
+            height: 100%;
+            padding: 0 12px;
         }
 
         /* ---- The line and the whole card over it ---- */
 
-        .look-line {
-            --look-state: var(--tone);
-        }
         .look-line:focus-visible {
             outline-offset: -2px;
             border-radius: var(--ha-card-border-radius, 12px);
@@ -2364,10 +2539,10 @@ var styles = [
                 background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
             }
             .look-line:hover,
-            .tile[role="button"]:hover {
+            .tile:hover {
                 background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
             }
-            .pill[role="button"]:hover {
+            .pill:hover {
                 border-color: var(--secondary-text-color);
             }
         }
@@ -2395,8 +2570,6 @@ var AuroraFinlandCard = class extends i4 {
     this.lineFit = { rest: "words", label: true };
     this.historyFailed = false;
     this.retryAt = 0;
-    /** One for each part, so quick taps on two parts aren't a double tap on either. */
-    this.gestures = /* @__PURE__ */ new Map();
     this.resizes = typeof ResizeObserver === "undefined" ? void 0 : new ResizeObserver(() => this.measure());
     this.togglePlay = () => {
       if (this.playing) {
@@ -2494,8 +2667,14 @@ var AuroraFinlandCard = class extends i4 {
     const fail = (key, values) => {
       throw new Error(fill(translate(browserLanguage(), `error.${key}`), values));
     };
-    if (!config?.entity || typeof config.entity !== "string") {
+    if (config.entity != null && typeof config.entity !== "string") {
       fail("invalid_configuration");
+    }
+    if (config.icon != null && typeof config.icon !== "string") {
+      fail("invalid_icon");
+    }
+    if (config.icon_color != null && typeof config.icon_color !== "boolean") {
+      fail("invalid_icon_color");
     }
     const removed = removedOptions(config);
     if (removed.length) {
@@ -2513,7 +2692,12 @@ var AuroraFinlandCard = class extends i4 {
     if (!validHeight(config.height)) {
       fail("invalid_height");
     }
-    this.config = { ...config, title: config.title === void 0 || config.title === null ? void 0 : String(config.title) };
+    this.config = {
+      ...config,
+      entity: config.entity ?? "",
+      icon: config.icon?.trim() || void 0,
+      title: config.title === void 0 || config.title === null ? void 0 : String(config.title)
+    };
   }
   // ---- The height ----
   /** In units of 50 px, for a masonry view. */
@@ -2543,8 +2727,6 @@ var AuroraFinlandCard = class extends i4 {
     this.history = void 0;
     this.resizes?.disconnect();
     this.observed = void 0;
-    this.gestures.forEach((gestures) => gestures.dispose());
-    this.gestures.clear();
     this.stopFollowing();
     this.renderRoot.querySelector("dialog[open]")?.close();
   }
@@ -2604,9 +2786,10 @@ var AuroraFinlandCard = class extends i4 {
     }
     const { config } = this;
     const height = heightPx(config, this.layout === "grid");
-    const card = (content) => b2`<ha-card class=${this.hass?.themes?.darkMode ? "dark" : ""} style="height: ${height}px">${content}</ha-card>`;
+    const classes = [this.hass.themes?.darkMode ? "dark" : "", config.icon_color === false ? "" : "tinted"].join(" ");
+    const card = (content) => b2`<ha-card class=${classes} style="height: ${height}px">${content}</ha-card>`;
     if (!((this.hass.states[config.entity]?.state ?? "") in STATE_ICONS)) {
-      return card(b2`<div class="message">${this.text("error.unavailable")}</div>`);
+      return card(this.trouble());
     }
     const seen = this.seen();
     if (this.isLine()) {
@@ -2635,6 +2818,32 @@ var AuroraFinlandCard = class extends i4 {
                           </div>` : A}`
     );
   }
+  /** The card without an estimate to show, with only its own icon and title over the reason. */
+  trouble() {
+    const { entity, title } = this.config;
+    const icon = iconModeOf(this.config) === "custom" && this.config.icon;
+    const beside = this.isLine();
+    const message2 = this.reason(entity, beside);
+    if (beside) {
+      return message2;
+    }
+    const own = title?.trim();
+    const header = icon || own ? b2`<div class="look-header">
+                      ${icon ? b2`<div class="look-disc"><ha-icon .icon=${icon}></ha-icon></div>` : A}
+                      ${own ? b2`<span class="look-title" title=${own}>${own}</span>` : A}
+                  </div>` : A;
+    return b2`<div class="card">${header} ${message2}</div>`;
+  }
+  reason(entity, beside) {
+    const { states, entities } = this.hass;
+    if (!entity) {
+      return problem("setup", this.text("common.choose_entity"), { beside });
+    }
+    if (!states[entity]) {
+      return problem("missing", this.text("common.no_entity"), { ids: [entity], beside });
+    }
+    return isVisibility(entities?.[entity]) ? problem("unavailable", this.text("common.unavailable"), { beside }) : problem("missing", this.text("common.wrong_entity"), { ids: [entity], beside });
+  }
   /** The visibility now, or as it was at the moment held, where the history has it. */
   seen() {
     const entity = this.hass.states[this.config.entity];
@@ -2655,7 +2864,7 @@ var AuroraFinlandCard = class extends i4 {
                 <div class="look-header">
                     ${this.disc(seen.level)}
                     <span class="look-title" title=${title}>${title}</span>
-                    ${this.tappable("pill", this.config.entity, "pill", b2`${level}`)}
+                    <button class="pill" @click=${() => this.moreInfo(this.config.entity)}>${level}</button>
                 </div>
                 <div class="look-sub cut" title=${sub}>${sub}</div>
             </div>
@@ -2692,51 +2901,8 @@ var AuroraFinlandCard = class extends i4 {
     }
     return start === void 0 ? this.text(`${texts}.light`) : this.text(`${texts}.from`, { start: this.clock(start) });
   }
-  // ---- Tap, hold and double tap ----
-  /** A part that stands for a sensor, which a tap, a hold or a double tap acts on. */
-  tappable(part, entity, classes, content, title) {
-    if (!isTappable(this.config ?? {})) {
-      return b2`<div class=${classes} title=${title ?? A}>${content}</div>`;
-    }
-    const key = `${part} ${entity}`;
-    let gestures = this.gestures.get(key);
-    if (!gestures) {
-      gestures = new GestureDetector(
-        () => this.config,
-        (gesture) => this.act(entity, gesture)
-      );
-      this.gestures.set(key, gestures);
-    }
-    const detector = gestures;
-    return b2`<div
-            class=${classes}
-            title=${title ?? A}
-            role="button"
-            tabindex="0"
-            @pointerdown=${(event) => detector.pointerDown(event)}
-            @pointerup=${() => detector.pointerUp()}
-            @pointercancel=${() => detector.pointerUp()}
-            @pointerleave=${() => detector.pointerUp()}
-            @click=${() => detector.click()}
-            @keydown=${(event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        detector.click();
-      }
-    }}
-        >
-            ${content}
-        </div>`;
-  }
-  act(entity, gesture) {
-    const { tap_action, hold_action, double_tap_action } = this.config ?? {};
-    this.dispatchEvent(
-      new CustomEvent("hass-action", {
-        detail: { config: { entity, tap_action, hold_action, double_tap_action }, action: gesture },
-        bubbles: true,
-        composed: true
-      })
-    );
+  moreInfo(entityId) {
+    this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
   }
   // ---- The map, the sky and the night's figures ----
   /** The map at the left with the sky over the figures at the right. Without the map the sky takes its place. */
@@ -2834,16 +3000,19 @@ var AuroraFinlandCard = class extends i4 {
     return b2`<div class="tiles ${row ? "row" : ""}">
             ${figures.map((figure) => {
       const value = b2`<span class="tile-value ${figure.word ? "word" : ""}">${figure.value}</span>`;
-      return this.tappable(
-        "tile",
-        figure.entity,
-        "tile",
-        row ? b2`<span class="tile-name">${figure.short}</span>${value}<span class="tile-detail">${figure.rowDetail}</span>` : b2`<span class="tile-name cut">${figure.name}</span>
-                              <span class="tile-line"
-                                  >${value} ${figure.detail ? b2`<span class="tile-detail cut">${figure.detail}</span>` : A}</span
-                              >`,
-        [figure.name, figure.value, figure.detail].filter(Boolean).join(" \xB7 ")
-      );
+      return b2`<button
+                    class="tile"
+                    title=${[figure.name, figure.value, figure.detail].filter(Boolean).join(" \xB7 ")}
+                    @click=${() => this.moreInfo(figure.entity)}
+                >
+                    ${row ? b2`<span class="tile-name">${figure.short}</span>${value}<span class="tile-detail"
+                                      >${figure.rowDetail}</span
+                                  >` : b2`<span class="tile-name cut">${figure.name}</span>
+                                  <span class="tile-line"
+                                      >${value}
+                                      ${figure.detail ? b2`<span class="tile-detail cut">${figure.detail}</span>` : A}</span
+                                  >`}
+                </button>`;
     })}
         </div>`;
   }
@@ -2938,6 +3107,7 @@ var AuroraFinlandCard = class extends i4 {
     const name = this.cursor === void 0 ? this.text("timeline.title") : this.text("timeline.held", { percent: held === void 0 ? "\u2013" : String(Math.round(held * 100)) });
     const night = this.text(nightOver(now, window2, visibility) ? "timeline.last" : "timeline.tonight");
     const when = this.cursor === void 0 ? night : this.text("tip.time", { time: this.clock(this.cursor) });
+    const message2 = points.length ? A : this.noActivity();
     return b2`<div class="timeline">
             <div class="timeline-head">
                 <span class="cut" title="${when} · ${name}"><b>${when}</b> · ${name}</span>
@@ -2965,7 +3135,7 @@ var AuroraFinlandCard = class extends i4 {
       return w`<rect class="cloud ${hour.at + HOUR_MS <= now ? "past" : ""}" x=${x2(hour.at) + slot * 0.06}
                             width=${slot * 0.88} y=${100 - bar} height=${bar} />`;
     })}
-                    <line class="limit" x1="0" x2="100" y1=${y3(1)} y2=${y3(1)} />
+                    ${message2 === A ? w`<line class="limit" x1="0" x2="100" y1=${y3(1)} y2=${y3(1)} />` : A}
                     ${steps.length ? w`<polygon class="area" points="${x2(points[0].at)},100 ${steps.join(" ")} ${x2(now)},100" />
                                 <polyline class="activity" points=${steps.join(" ")} />` : A}
                     ${now < window2.end ? upright("now", now) : A}
@@ -2973,7 +3143,7 @@ var AuroraFinlandCard = class extends i4 {
                     ${this.cursor === void 0 ? A : upright("cursor", this.cursor)}
                 </svg>
                 ${peaks ? b2`<i class="peak" style="left: ${x2(peak.start)}%; width: ${x2(peak.end) - x2(peak.start)}%"></i>` : A}
-                <span class="look-plate scale" style="top: ${y3(1)}%">100 %</span>
+                ${message2 === A ? b2`<span class="look-plate scale" style="top: ${y3(1)}%">100 %</span>` : message2}
                 ${steps.length || clouds.length || peaks ? b2`<span class="look-plate look-legend">
                               ${steps.length ? b2`<span><i></i>${this.text("timeline.activity")}</span>` : A}
                               ${clouds.length ? b2`<span><i class="clouds"></i>${this.text("timeline.clouds")}</span>` : A}
@@ -2982,6 +3152,14 @@ var AuroraFinlandCard = class extends i4 {
             </div>
             <div class="axis">${hoursOf(window2).map((at) => b2`<span style="left: ${x2(at)}%">${formatHour(this.hass, at)}</span>`)}</div>
         </div>`;
+  }
+  /** Why the timeline has no activity, once its history has been read or has failed to be. */
+  noActivity() {
+    const at = { middle: true, beside: (this.config.chart_rows ?? CHART_ROWS.preferred) === 1 };
+    if (this.historyFailed) {
+      return nothingToShow("mdi:cloud-off-outline", this.text("timeline.failed"), at);
+    }
+    return this.history?.read ? nothingToShow("mdi:chart-line", this.text("timeline.empty"), at) : A;
   }
   playButton(classes = "") {
     const label = this.text(this.playing ? "timeline.pause" : "timeline.play");
@@ -3077,6 +3255,9 @@ var AuroraFinlandCard = class extends i4 {
     if (!shows(this.config, "show_map") && !shows(this.config, "show_timeline")) {
       return;
     }
+    if (!isVisibility(hass.entities?.[this.config.entity])) {
+      return;
+    }
     const window2 = nightWindow(Date.now(), zoneOf(this.hass));
     const sensors = this.sensors();
     const stations = shows(this.config, "show_map") ? sensors.stations.map((station) => station.entity) : [];
@@ -3088,10 +3269,10 @@ var AuroraFinlandCard = class extends i4 {
     if (this.history && !this.history.key.startsWith(`${window2.start}|`)) {
       this.release();
     }
-    this.history = { key, ratio: [], stations: {}, nights: [], clouds: [], visibility: [] };
+    this.history = { read: false, key, ratio: [], stations: {}, nights: [], clouds: [], visibility: [] };
     const start = new Date(window2.start).toISOString();
     const visibility = this.config.entity;
-    const read2 = (message) => hass.callWS({ type: "history/history_during_period", start_time: start, ...message });
+    const read2 = (message2) => hass.callWS({ type: "history/history_during_period", start_time: start, ...message2 });
     Promise.all([
       read2({
         entity_ids: clouds ? [visibility, clouds] : [visibility],
@@ -3112,6 +3293,7 @@ var AuroraFinlandCard = class extends i4 {
         }
         this.historyFailed = false;
         this.history = {
+          read: true,
           key,
           ratio: ratioSeries(ratio[visibility], this.hass?.states[visibility]),
           nights: nightsSeen(ratio[visibility], this.hass?.states[visibility]),

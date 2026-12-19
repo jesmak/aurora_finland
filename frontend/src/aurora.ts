@@ -3,7 +3,7 @@
  * the night's window, and the night's activity from the recorder's history.
  */
 import { once } from "./format";
-import type { HassEntity, HomeAssistant } from "./hass";
+import type { EntityRegistryEntry, HassEntity, HomeAssistant } from "./hass";
 
 const DOMAIN = "aurora_finland";
 
@@ -30,10 +30,14 @@ export interface Sensors {
     unplaced: string[];
 }
 
+export function isVisibility(entry: EntityRegistryEntry | undefined): boolean {
+    return entry?.platform === DOMAIN && entry.translation_key === "visibility";
+}
+
 /** Every visibility sensor of the integration, for the editor's picker and a new card's default. */
 export function visibilitySensors(hass: HomeAssistant): string[] {
     return Object.values(hass.entities ?? {})
-        .filter((entry) => entry?.platform === DOMAIN && entry.translation_key === "visibility")
+        .filter(isVisibility)
         .map((entry) => entry!.entity_id)
         .sort();
 }

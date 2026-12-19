@@ -1,6 +1,6 @@
 import { css } from "lit";
 
-import { lookDialog, lookHeader, lookLine, lookPills, lookPlot, lookTip } from "./look";
+import { lookDialog, lookHeader, lookLine, lookMessage, lookPills, lookPlot, lookTip } from "./look";
 
 export const styles = [
     lookHeader,
@@ -9,6 +9,7 @@ export const styles = [
     lookTip,
     lookLine,
     lookDialog,
+    lookMessage,
     css`
         :host {
             display: block;
@@ -44,10 +45,14 @@ export const styles = [
             --tone: var(--aurora-none);
         }
 
+        .tinted > .card,
+        .tinted > .look-line {
+            --look-state: var(--tone);
+        }
+
         /* The parts' heights and gaps are what size.ts adds up. */
         .card {
             --pad: 16px;
-            --look-state: var(--tone);
             box-sizing: border-box;
             height: 100%;
             padding: var(--pad);
@@ -86,14 +91,16 @@ export const styles = [
 
         button {
             font: inherit;
+            color: inherit;
+            cursor: pointer;
         }
-        [role="button"] {
+        .look-line {
             cursor: pointer;
             -webkit-touch-callout: none;
             user-select: none;
         }
-        .icon-button:focus-visible,
-        [role="button"]:focus-visible,
+        button:focus-visible,
+        .look-line:focus-visible,
         .plot:focus-visible {
             outline: 2px solid var(--primary-color);
             outline-offset: 1px;
@@ -191,7 +198,9 @@ export const styles = [
             justify-content: center;
             /* 6 px above and below, so three fit in a column under the sky. */
             padding: 6px 10px;
+            border: 0;
             border-radius: 12px;
+            text-align: start;
             background: color-mix(in srgb, var(--secondary-text-color) 6%, transparent);
             white-space: nowrap;
         }
@@ -421,23 +430,14 @@ export const styles = [
             font-weight: 600;
         }
 
-        .message {
-            position: absolute;
-            inset: 0;
-            display: grid;
-            place-content: center;
-            padding: 12px;
-            text-align: center;
-            font-size: 13px;
-            line-height: 18px;
-            color: var(--secondary-text-color);
+        /* A problem on the line. */
+        ha-card > .look-message {
+            height: 100%;
+            padding: 0 12px;
         }
 
         /* ---- The line and the whole card over it ---- */
 
-        .look-line {
-            --look-state: var(--tone);
-        }
         .look-line:focus-visible {
             outline-offset: -2px;
             border-radius: var(--ha-card-border-radius, 12px);
@@ -466,10 +466,10 @@ export const styles = [
                 background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
             }
             .look-line:hover,
-            .tile[role="button"]:hover {
+            .tile:hover {
                 background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
             }
-            .pill[role="button"]:hover {
+            .pill:hover {
                 border-color: var(--secondary-text-color);
             }
         }

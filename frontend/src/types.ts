@@ -1,4 +1,4 @@
-import type { ActionConfig, LovelaceCardConfig } from "./hass";
+import type { LovelaceCardConfig } from "./hass";
 
 /** `full` is the whole card, `line` the visibility on one row that opens the whole card. */
 export type Layout = "full" | "line";
@@ -26,14 +26,8 @@ export const DEFAULTS = {
 
 export type Part = keyof typeof DEFAULTS;
 
-export interface ActionsConfig {
-    tap_action?: ActionConfig;
-    hold_action?: ActionConfig;
-    double_tap_action?: ActionConfig;
-}
-
-export interface AuroraCardConfig extends LovelaceCardConfig, ActionsConfig, Partial<Record<Part, boolean>> {
-    /** The place's visibility sensor, through which the card finds the place's other sensors. */
+export interface AuroraCardConfig extends LovelaceCardConfig, Partial<Record<Part, boolean>> {
+    /** The place's visibility sensor, through which the card finds the place's other sensors. Empty until chosen. */
     entity: string;
     layout?: Layout;
     /** Only spaces is no title. */
@@ -41,6 +35,8 @@ export interface AuroraCardConfig extends LovelaceCardConfig, ActionsConfig, Par
     /** Left out, `custom` when there is an `icon`, otherwise `auto`. */
     icon_mode?: IconMode;
     icon?: string;
+    /** Whether the icon has the visibility's colour. On by default. */
+    icon_color?: boolean;
     chart_rows?: number;
     /** The card's height in pixels, for a dashboard fitted by the pixel. Set in YAML only. */
     height?: number;

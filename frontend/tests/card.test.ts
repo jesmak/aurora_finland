@@ -78,6 +78,9 @@ async function draw(config: Record<string, unknown> = {}, home = hass()): Promis
 const text = (card: AuroraFinlandCard, selector: string) =>
     [...card.shadowRoot!.querySelectorAll(selector)].map((part) => part.textContent?.replace(/\s+/g, " ").trim());
 
+const iconOf = (card: AuroraFinlandCard) =>
+    (card.shadowRoot!.querySelector(".look-disc ha-icon") as unknown as { icon?: string } | null)?.icon;
+
 beforeEach(() => {
     vi.useFakeTimers({ now: EVENING });
 });
@@ -127,18 +130,68 @@ describe("what the card says", () => {
         expect(text(await draw({}, home), ".tile-name")).toEqual(["Enintään 1 h sisällä"]);
     });
 
-    it("says so when the estimate is unavailable", async () => {
-        const home = hass();
-        home.states[VISIBILITY] = entity(VISIBILITY, "unavailable");
-        expect(text(await draw({}, home), ".message")).toEqual(["Näkyvyysarvio ei ole saatavilla"]);
-    });
-
     it("names only what is drawn in the legend", async () => {
         const home = hass();
         home.states[KP] = entity(KP, "4.33", { start: "2026-01-16T21:00:00Z", end: "2026-01-17T00:00:00Z" });
         expect(text(await draw({}, home), ".look-legend > span")).toEqual(["aktiivisuus", "pilvet"]);
         const bare = hass({ ratio: null }, (async () => ({})) as HomeAssistant["callWS"]);
         expect(text(await draw({ show_clouds: false }, bare), ".look-legend > span")).toEqual(["Kp-huippu"]);
+    });
+});
+
+describe("a problem", () => {
+    it.each([
+        [{ entity: undefined }, "Valitse näkyvyysarvio kortin asetuksista", []],
+        [{ entity: "sensor.gone" }, "Näkyvyysarviota ei löydy", ["sensor.gone"]],
+        [{ entity: KP }, "Valittu anturi ei ole näkyvyysarvio", [KP]],
+        [{}, "Näkyvyysarvio ei ole juuri nyt saatavilla", []],
+    ])("with %j says what it is, with the entity's ID only in its popup", async (config, message, ids) => {
+        const home = hass();
+        home.states[VISIBILITY] = entity(VISIBILITY, "unavailable");
+        for (const layout of ["full", "line"]) {
+            const card = await draw({ layout, ...config }, home);
+            expect(text(card, ".look-message-words")).toEqual([message]);
+            expect(text(card, ".look-ids > div")).toEqual(ids);
+            expect(text(card, ".look-header, .pill, .tile, .timeline")).toEqual([]);
+        }
+    });
+
+    it.each([
+        [{ title: "Taivas", icon: "mdi:star" }, ["Taivas"], "mdi:star"],
+        [{ title: " ", icon: "mdi:star" }, [], "mdi:star"],
+        [{ title: "Taivas", icon: "mdi:star", icon_mode: "auto" }, ["Taivas"], undefined],
+    ])("with %j has over it only what the settings give the header", async (config, title, icon) => {
+        const card = await draw({ ...config, entity: undefined });
+        expect(text(card, ".look-title")).toEqual(title);
+        expect(iconOf(card)).toBe(icon);
+    });
+});
+
+it("reads no history without a visibility sensor, and reads it at once when one is chosen", async () => {
+    const card = await draw({ entity: undefined });
+    card.setConfig({ type: "custom:aurora-finland-card", entity: KP });
+    await card.updateComplete;
+    expect(card.hass!.callWS).not.toHaveBeenCalled();
+    card.setConfig({ type: "custom:aurora-finland-card", entity: VISIBILITY });
+    await card.updateComplete;
+    expect(card.hass!.callWS).toHaveBeenCalled();
+});
+
+describe("a timeline without activity", () => {
+    const message = async (callWS: () => Promise<unknown>, config = {}) => {
+        const home = hass({ ratio: null }, callWS as HomeAssistant["callWS"]);
+        const card = await draw(config, home);
+        return [text(card, ".plot .look-message-words"), card.shadowRoot!.querySelectorAll(".limit, .scale").length];
+    };
+
+    it("says so in place of the limit once its history is read, and not while it is being read", async () => {
+        expect(await message(async () => ({}))).toEqual([["Ei tietoja"], 0]);
+        expect(await message(() => new Promise(() => {}))).toEqual([[], 2]);
+    });
+
+    it("says that the history couldn't be read", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        expect(await message(() => Promise.reject(new Error("no recorder")))).toEqual([["Historia ei ole juuri nyt saatavilla"], 0]);
     });
 });
 
@@ -149,7 +202,12 @@ describe("the icon", () => {
         [{ icon_mode: "custom" }, undefined],
     ])("%j draws %s", async (config, icon) => {
         const card = await draw(config);
-        expect((card.shadowRoot!.querySelector(".look-disc ha-icon") as unknown as { icon?: string } | null)?.icon).toBe(icon);
+        expect(iconOf(card)).toBe(icon);
+    });
+
+    it.each(["full", "line"])("has the visibility's colour in the %s layout unless it is switched off", async (layout) => {
+        expect((await draw({ layout })).shadowRoot!.querySelector("ha-card.tinted")).not.toBeNull();
+        expect((await draw({ layout, icon_color: false })).shadowRoot!.querySelector("ha-card.tinted")).toBeNull();
     });
 });
 
@@ -256,8 +314,8 @@ it("isn't drawn again for other entities while a station is unavailable, and dra
 it("gives each part's own sensor to a tap", async () => {
     const card = await draw();
     const tapped: string[] = [];
-    card.addEventListener("hass-action", (event) => tapped.push((event as CustomEvent).detail.config.entity));
-    card.shadowRoot!.querySelectorAll<HTMLElement>(".head, .pill, .tile").forEach((part) => part.click());
+    card.addEventListener("hass-more-info", (event) => tapped.push((event as CustomEvent).detail.entityId));
+    card.shadowRoot!.querySelectorAll<HTMLElement>(".pill, .tile").forEach((part) => part.click());
     expect(tapped).toEqual([VISIBILITY, CLOUDS, KP, VISIBILITY]);
 });
 
@@ -283,6 +341,8 @@ it.each([
     [{ chart_rows: 9 }, "chart_rows"],
     [{ layout: "compact" }, "layout"],
     [{ icon_mode: "none" }, "icon_mode"],
+    [{ icon_color: "red" }, "icon_color"],
+    [{ icon: 5 }, "mdi:star"],
     [{ height: -1 }, "height"],
 ])("refuses %j and names the option", (option, name) => {
     const card = document.createElement("aurora-finland-card");

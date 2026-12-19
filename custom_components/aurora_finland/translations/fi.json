@@ -33,6 +33,9 @@
     "abort": {
       "already_configured": "Tämä paikka on jo lisätty.",
       "reconfigure_successful": "Paikka muutettiin."
+    },
+    "create_entry": {
+      "default": "Revontulikortin resurssi on nyt lisätty. Päivitä selain, jotta kortti on käytettävissä ja näkyy korttivalitsimessa."
     }
   },
   "entity": {

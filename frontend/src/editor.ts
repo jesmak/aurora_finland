@@ -1,13 +1,13 @@
 /**
- * The card's visual editor, in the order the card is read: the layout, the header, the visibility sensor, the parts, the
- * timeline's own settings, and what a tap does. Home Assistant provides ha-form and the selectors.
+ * The card's visual editor, in the order the card is read: the layout, the header, the visibility sensor, the parts and the
+ * timeline's own settings. Home Assistant provides ha-form and the selectors.
  */
 import { LitElement, html, nothing } from "lit";
 import type { TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
 import { visibilitySensors } from "./aurora";
-import { Typing, dropdown, helperOf, interactionsSection, layoutField, shownField, typedOnly } from "./editor-parts";
+import { Typing, dropdown, helperOf, layoutField, shownField, typedOnly } from "./editor-parts";
 import { languageOf } from "./format";
 import type { HomeAssistant } from "./hass";
 import { translate } from "./localize/localize";
@@ -17,7 +17,7 @@ import type { AuroraCardConfig } from "./types";
 type FormData = Record<string, unknown>;
 
 /** Shown in the form but left out of the configuration. */
-const FORM_DEFAULTS: FormData = { ...DEFAULTS, layout: "full", chart_rows: CHART_ROWS.preferred };
+const FORM_DEFAULTS: FormData = { ...DEFAULTS, layout: "full", icon_color: true, chart_rows: CHART_ROWS.preferred };
 
 export class AuroraFinlandCardEditor extends LitElement {
     @property({ attribute: false }) public hass?: HomeAssistant;
@@ -38,18 +38,20 @@ export class AuroraFinlandCardEditor extends LitElement {
             .data=${{ ...FORM_DEFAULTS, ...this.config, icon_mode: iconModeOf(this.config), shown }}
             .schema=${this.schema(this.hass)}
             .computeLabel=${(entry: { name: string }) => this.text(`editor.${entry.name}`)}
-            .computeHelper=${(entry: { name: string }) => helperOf((key) => this.text(key), entry.name)}
+            .computeHelper=${(entry: { name: string }) => helperOf((key) => this.text(key), entry.name, this.text("card.title"))}
             @value-changed=${this.valueChanged}
         ></ha-form>`;
     }
 
     private schema(hass: HomeAssistant): FormData[] {
         const text = (key: string) => this.text(key);
+        const custom = iconModeOf(this.config) === "custom";
         return [
             layoutField(LAYOUTS, text),
             { name: "title", selector: { text: {} } },
             dropdown("icon_mode", ICON_MODES, text),
-            ...(iconModeOf(this.config) === "custom" ? [{ name: "icon", selector: { icon: {} } }] : []),
+            ...(custom ? [{ name: "icon", selector: { icon: {} } }] : []),
+            ...(custom && !this.config.icon?.trim() ? [] : [{ name: "icon_color", selector: { boolean: {} } }]),
             { name: "entity", required: true, selector: { entity: { include_entities: visibilitySensors(hass) } } },
             shownField(PARTS, (part) => this.text(`editor.${part}`)),
             ...(shows(this.config, "show_timeline")
@@ -59,7 +61,6 @@ export class AuroraFinlandCardEditor extends LitElement {
                       { name: "show_kp", selector: { boolean: {} } },
                   ]
                 : []),
-            interactionsSection(),
         ];
     }
 

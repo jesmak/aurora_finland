@@ -1,16 +1,21 @@
 {
     "common": {
         "name": "Aurora Finland",
-        "description": "The aurora's visibility at a place, tonight's clouds and Kp, and the night's activity"
+        "description": "The aurora's visibility at a place, tonight's clouds and Kp, and the night's activity",
+        "choose_entity": "Select a visibility sensor in the card's settings",
+        "no_entity": "Visibility sensor not found",
+        "wrong_entity": "The selected sensor is not a visibility sensor",
+        "unavailable": "The visibility estimate is not available right now"
     },
     "error": {
-        "invalid_configuration": "Choose a visibility sensor of Aurora Finland",
+        "invalid_configuration": "Invalid configuration",
         "removed_options": "These options are gone and must be removed from the card. {options}. The card's height now follows from its other options.",
         "invalid_layout": "layout must be full or line",
         "invalid_icon_mode": "icon_mode must be auto or custom",
+        "invalid_icon": "icon must be text, such as mdi:star",
+        "invalid_icon_color": "icon_color must be true or false",
         "invalid_chart_rows": "chart_rows must be a whole number from 1 to 8",
-        "invalid_height": "height must be a positive number of pixels",
-        "unavailable": "The visibility estimate is unavailable"
+        "invalid_height": "height must be a positive number of pixels"
     },
     "card": {
         "title": "Aurora",
@@ -77,7 +82,9 @@
         "kp": "Kp's peak",
         "play": "Replay the night",
         "pause": "Pause",
-        "now": "Now"
+        "now": "Now",
+        "empty": "No data",
+        "failed": "The history is not available right now"
     },
     "map": {
         "label": "The stations' activity on a map",
@@ -100,12 +107,13 @@
         "layout_full": "Full",
         "layout_line": "Line",
         "title": "Title",
-        "title_helper": "Left empty, the title shown is Aurora. If a space is set as its content, the title is hidden.",
-        "icon_mode": "Icon choice",
-        "icon_mode_auto": "By the visibility",
-        "icon_mode_custom": "Custom icon",
-        "icon": "Icon",
+        "title_helper": "Left empty, the title shown is {title}. If a space is set as its content, the title is hidden.",
+        "icon_mode": "Icon",
+        "icon_mode_auto": "Automatic",
+        "icon_mode_custom": "Custom",
+        "icon": "Custom icon",
         "icon_helper": "Left empty, no icon is shown",
+        "icon_color": "Colour the icon by state",
         "entity": "Visibility sensor",
         "entity_helper": "The place's visibility sensor, through which the card finds its other sensors",
         "shown": "Details shown",
@@ -116,10 +124,6 @@
         "chart_rows": "Height of the timeline, in rows",
         "chart_rows_helper": "Rows mean the rows of a sections view",
         "show_clouds": "Clouds on the timeline",
-        "show_kp": "Kp's peak on the timeline",
-        "interactions": "Interactions",
-        "tap_action": "Tap",
-        "hold_action": "Hold",
-        "double_tap_action": "Double tap"
+        "show_kp": "Kp's peak on the timeline"
     }
 }

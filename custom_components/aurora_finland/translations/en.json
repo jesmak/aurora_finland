@@ -33,6 +33,9 @@
     "abort": {
       "already_configured": "This place has already been added.",
       "reconfigure_successful": "The place was changed."
+    },
+    "create_entry": {
+      "default": "The aurora card's resource has now been added. Refresh your browser to make the card usable and visible in the card picker."
     }
   },
   "entity": {

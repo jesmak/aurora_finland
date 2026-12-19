@@ -29,6 +29,7 @@ Assistant like any other sensor's, to chart or to replay a night afterwards.
 2. Open it and choose Install
 3. Restart Home Assistant
 4. Add the integration in Settings › Devices & services, and choose a place
+5. Refresh your browser to make the aurora card usable and visible in the card picker
 
 ### Manual
 
@@ -37,6 +38,7 @@ Assistant like any other sensor's, to chart or to replay a night afterwards.
    folder
 3. Restart Home Assistant
 4. Add the integration in Settings › Devices & services, and choose a place
+5. Refresh your browser to make the aurora card usable and visible in the card picker
 
 ## Settings
 
@@ -148,6 +150,8 @@ Pointing at the timeline shows the activity and the clouds at that moment. Click
 the map at that moment. The arrow keys move the moment ten minutes at a time. Now, Escape or a click on the hours still
 to come lets it go.
 
+A click on the visibility or on one of tonight's figures opens its sensor.
+
 The timeline comes from the visibility sensor's history in Home Assistant's recorder, and the map's replay from the
 stations' R-index sensors, so both fill in from the moment the integration is set up. The hours gone by in the cloud
 cover come from the clouds sensor's history. Each is the last forecast made for that hour, not an observation.
@@ -161,25 +165,23 @@ itself, and the log says which line to add, change or remove.
 The card has a visual editor. Add **Aurora Finland** from the card picker and choose the place's visibility sensor. The
 card finds the place's other sensors and its stations through it. Every option but `height` is in the editor.
 
-| Name                | Type    | Description                                                                                                                                       | Default                                   |
-| ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `type`              | string  | `custom:aurora-finland-card`                                                                                                                      | required                                  |
-| `layout`            | string  | `full` is the whole card. `line` is the visibility on one row, and a tap on it opens the whole card                                               | `full`                                    |
-| `title`             | string  | The card's title. A space hides it                                                                                                                | Aurora, in Home Assistant's language      |
-| `icon_mode`         | string  | `auto` is an icon by the visibility. `custom` is `icon`, and no icon without one                                                                  | `custom` with an `icon`, otherwise `auto` |
-| `icon`              | string  | An icon of your own, with `icon_mode: custom`                                                                                                     |                                           |
-| `entity`            | string  | A place's visibility sensor                                                                                                                       | required                                  |
-| `show_map`          | boolean | The station map, with the replay of the night                                                                                                     | `false`                                   |
-| `show_sky`          | boolean | Where to look, drawn on the sky                                                                                                                   | `true`                                    |
-| `show_tonight`      | boolean | The night's cloud cover and Kp, and the next hour's activity                                                                                      | `true`                                    |
-| `show_timeline`     | boolean | The night's timeline                                                                                                                              | `true`                                    |
-| `chart_rows`        | number  | The height of the timeline's chart in a sections view's rows, from 1 to 8                                                                         | `1`                                       |
-| `show_clouds`       | boolean | The night's cloud cover on the timeline, hour by hour                                                                                             | `true`                                    |
-| `show_kp`           | boolean | Kp's peak on the timeline                                                                                                                         | `true`                                    |
-| `height`            | number  | The card's height in pixels, for a dashboard fitted by the pixel. Never less than the parts need, and rounded up to whole rows in a sections view |                                           |
-| `tap_action`        | object  | What a tap on the visibility, or on one of tonight's figures, does, as a Home Assistant action on its sensor                                      | `more-info`                               |
-| `hold_action`       | object  | What holding one does                                                                                                                             | `none`                                    |
-| `double_tap_action` | object  | What a double tap on one does                                                                                                                     | `none`                                    |
+| Name            | Type    | Description                                                                                                                                       | Default                                   |
+| --------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `type`          | string  | `custom:aurora-finland-card`                                                                                                                      | required                                  |
+| `layout`        | string  | `full` is the whole card. `line` is the visibility on one row, and a tap on it opens the whole card                                               | `full`                                    |
+| `title`         | string  | The card's title. A space hides it                                                                                                                | Aurora, in Home Assistant's language      |
+| `icon_mode`     | string  | `auto` is an icon by the visibility. `custom` is `icon`, and no icon without one                                                                  | `custom` with an `icon`, otherwise `auto` |
+| `icon`          | string  | An icon of your own, with `icon_mode: custom`                                                                                                     |                                           |
+| `icon_color`    | boolean | Whether the icon takes the visibility's colour                                                                                                    | `true`                                    |
+| `entity`        | string  | A place's visibility sensor                                                                                                                       | required                                  |
+| `show_map`      | boolean | The station map, with the replay of the night                                                                                                     | `false`                                   |
+| `show_sky`      | boolean | Where to look, drawn on the sky                                                                                                                   | `true`                                    |
+| `show_tonight`  | boolean | The night's cloud cover and Kp, and the next hour's activity                                                                                      | `true`                                    |
+| `show_timeline` | boolean | The night's timeline                                                                                                                              | `true`                                    |
+| `chart_rows`    | number  | The height of the timeline's chart in a sections view's rows, from 1 to 8                                                                         | `1`                                       |
+| `show_clouds`   | boolean | The night's cloud cover on the timeline, hour by hour                                                                                             | `true`                                    |
+| `show_kp`       | boolean | Kp's peak on the timeline                                                                                                                         | `true`                                    |
+| `height`        | number  | The card's height in pixels, for a dashboard fitted by the pixel. Never less than the parts need, and rounded up to whole rows in a sections view |                                           |
 
 ### Sizes
 
