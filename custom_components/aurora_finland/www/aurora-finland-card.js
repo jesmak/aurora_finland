@@ -1233,7 +1233,7 @@ var AuroraFinlandCardEditor = class extends i4 {
       dropdown("icon_mode", ICON_MODES, text),
       ...custom ? [{ name: "icon", selector: { icon: {} } }] : [],
       ...custom && !this.config.icon?.trim() ? [] : [{ name: "icon_color", selector: { boolean: {} } }],
-      { name: "entity", required: true, selector: { entity: { include_entities: visibilitySensors(hass) } } },
+      { name: "entity", required: true, selector: { entity: { include_entities: this.sensorList(hass) } } },
       shownField(PARTS, (part) => this.text(`editor.${part}`)),
       ...shows(this.config, "show_timeline") ? [
         { name: "chart_rows", selector: { number: { min: CHART_ROWS.least, max: CHART_ROWS.most, step: 1, mode: "box" } } },
@@ -1241,6 +1241,13 @@ var AuroraFinlandCardEditor = class extends i4 {
         { name: "show_kp", selector: { boolean: {} } }
       ] : []
     ];
+  }
+  /** The visibility sensors, looked up again only when the entity registry changes, not at every state change. */
+  sensorList(hass) {
+    if (!this.sensors || this.sensors.registry !== hass.entities) {
+      this.sensors = { registry: hass.entities, list: visibilitySensors(hass) };
+    }
+    return this.sensors.list;
   }
   valueChanged(event) {
     event.stopPropagation();
@@ -2555,6 +2562,7 @@ var RETRY_MS = 6e4;
 var REPLAY_MS = 4e3;
 var REPLAY_FRAME_MS = 50;
 var KEY_STEP_MS = 10 * 6e4;
+var POINT_STEP_MS = 5 * 6e4;
 var TAP_TIP_MS = 3e3;
 var STATE_ICONS = { unlikely: "mdi:weather-night", possible: "mdi:aurora", likely: "mdi:aurora" };
 var LEVELS = ["low", "increased", "moderate", "high", "very_high"];
@@ -3083,13 +3091,17 @@ var AuroraFinlandCard = class extends i4 {
     const moment = (event) => {
       const box = event.currentTarget.getBoundingClientRect();
       const share = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1);
-      return window2.start + share * (window2.end - window2.start);
+      const at = window2.start + share * (window2.end - window2.start);
+      return Math.round(at / POINT_STEP_MS) * POINT_STEP_MS;
     };
     const move = (event) => {
       if (event.pointerType !== "mouse") {
         return;
       }
       const at = moment(event);
+      if (at === this.hovered) {
+        return;
+      }
       this.hovered = at;
       const activity = at <= now ? valueAt(points, at) : void 0;
       const cover = clouds.find((hour) => at >= hour.at && at < hour.at + HOUR_MS)?.cover;

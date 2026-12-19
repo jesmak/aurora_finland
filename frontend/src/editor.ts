@@ -23,6 +23,7 @@ export class AuroraFinlandCardEditor extends LitElement {
     @property({ attribute: false }) public hass?: HomeAssistant;
     @state() private config: AuroraCardConfig = { type: "custom:aurora-finland-card", entity: "" };
     private readonly typing = new Typing(this, () => this.send());
+    private sensors?: { registry: HomeAssistant["entities"]; list: string[] };
 
     public setConfig(config: AuroraCardConfig): void {
         this.config = { ...config };
@@ -52,7 +53,7 @@ export class AuroraFinlandCardEditor extends LitElement {
             dropdown("icon_mode", ICON_MODES, text),
             ...(custom ? [{ name: "icon", selector: { icon: {} } }] : []),
             ...(custom && !this.config.icon?.trim() ? [] : [{ name: "icon_color", selector: { boolean: {} } }]),
-            { name: "entity", required: true, selector: { entity: { include_entities: visibilitySensors(hass) } } },
+            { name: "entity", required: true, selector: { entity: { include_entities: this.sensorList(hass) } } },
             shownField(PARTS, (part) => this.text(`editor.${part}`)),
             ...(shows(this.config, "show_timeline")
                 ? [
@@ -62,6 +63,14 @@ export class AuroraFinlandCardEditor extends LitElement {
                   ]
                 : []),
         ];
+    }
+
+    /** The visibility sensors, looked up again only when the entity registry changes, not at every state change. */
+    private sensorList(hass: HomeAssistant): string[] {
+        if (!this.sensors || this.sensors.registry !== hass.entities) {
+            this.sensors = { registry: hass.entities, list: visibilitySensors(hass) };
+        }
+        return this.sensors.list;
     }
 
     private valueChanged(event: CustomEvent<{ value: FormData }>): void {

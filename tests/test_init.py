@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 from typing import Any
 
+import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
@@ -231,6 +233,26 @@ async def test_failed_rx_leaves_the_estimate(hass: HomeAssistant, feeds: Aiohttp
     assert hass.states.get(entity_id(hass, "sensor", f"{entry.entry_id}_NUR_activity")).state != "unavailable"
     assert registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_MAS_activity") is not None
     assert len(dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)) == 13
+
+
+async def test_a_long_rx_outage_is_warned_of_once(
+    hass: HomeAssistant, feeds: AiohttpClientMocker, freezer: FrozenDateTimeFactory, caplog: pytest.LogCaptureFixture
+) -> None:
+    feeds.clear_requests()
+    feeds.get(R_INDEX_URL, json=fixture("r_index.json"))
+    feeds.get(RX_URL, status=503)
+    feeds.get(KP_URL, json=fixture("kp.json"))
+    entry = aurora_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    for _ in range(3):
+        freezer.tick(timedelta(minutes=5))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    warnings = [record for record in caplog.records if record.levelno == logging.WARNING and "RX" in record.getMessage()]
+    assert len(warnings) == 1
 
 
 async def test_failed_r_index_retries_setup(hass: HomeAssistant, feeds: AiohttpClientMocker) -> None:

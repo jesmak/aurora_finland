@@ -80,6 +80,7 @@ class StationCoordinator(DataUpdateCoordinator[Stations]):
         # Called when an aurora becomes likely while it is dark, or it gets dark while one is likely.
         self.on_likely: Callable[[Visibility], None] | None = None
         self._was_likely = False
+        self._rx_down = False
 
     async def _async_update_data(self) -> Stations:
         try:
@@ -88,8 +89,15 @@ class StationCoordinator(DataUpdateCoordinator[Stations]):
             try:
                 activity = parse_rx(await self._files.get(RX_URL, "FMI"))
             except FeedError as err:
-                _LOGGER.warning("FMI's RX couldn't be read: %s", err)
+                # Once per outage, as the next updates would say the same every five minutes.
+                if not self._rx_down:
+                    _LOGGER.warning("FMI's RX couldn't be read: %s", err)
+                self._rx_down = True
                 activity = {}
+            else:
+                if self._rx_down:
+                    _LOGGER.info("FMI's RX can be read again")
+                self._rx_down = False
         except FeedError as err:
             raise UpdateFailed(str(err)) from err
 

@@ -240,6 +240,25 @@ describe("a moment held", () => {
         expect(await press("ArrowRight")).toBe("Tämä yö");
     });
 
+    it("is pointed at by a mouse in the data's five-minute steps, drawn again only when the step changes", async () => {
+        const card = await draw();
+        const plot = card.shadowRoot!.querySelector<HTMLElement>(".plot")!;
+        plot.getBoundingClientRect = () => ({ left: 0, width: 100 }) as DOMRect;
+        const render = vi.spyOn(card as unknown as { render: () => unknown }, "render");
+        const point = async (clientX: number) => {
+            plot.dispatchEvent(new PointerEvent("pointermove", { clientX, pointerType: "mouse", bubbles: true }));
+            await card.updateComplete;
+            return text(card, ".look-tip b")[0];
+        };
+        // 45.1 % of the 20 hours from noon is 21.01, and 45.15 % 21.01 too.
+        expect(await point(45.1)).toBe("klo 21.00");
+        const renders = render.mock.calls.length;
+        expect(await point(45.15)).toBe("klo 21.00");
+        expect(render.mock.calls.length).toBe(renders);
+        // 21.04 is nearer 21.05.
+        expect(await point(45.3)).toBe("klo 21.05");
+    });
+
     it("is let go by a click on the hours to come", async () => {
         const card = await draw();
         const plot = card.shadowRoot!.querySelector<HTMLElement>(".plot")!;
@@ -251,6 +270,16 @@ describe("a moment held", () => {
         };
         expect(await click(45)).toBe("klo 21.00");
         expect(await click(90)).toBe("Tämä yö");
+    });
+
+    it("holds a clicked moment in the same five-minute steps as the mouse", async () => {
+        const card = await draw();
+        const plot = card.shadowRoot!.querySelector<HTMLElement>(".plot")!;
+        plot.getBoundingClientRect = () => ({ left: 0, width: 100 }) as DOMRect;
+        // 45.3 % of the 20 hours from noon is 21.04, held as 21.05.
+        plot.dispatchEvent(new MouseEvent("click", { clientX: 45.3, bubbles: true }));
+        await card.updateComplete;
+        expect(text(card, ".timeline-head b")[0]).toBe("klo 21.05");
     });
 
     it("has no data before the history starts", async () => {

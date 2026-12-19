@@ -50,6 +50,8 @@ const REPLAY_MS = 4_000;
 const REPLAY_FRAME_MS = 50;
 /** How far an arrow key moves the moment held. */
 const KEY_STEP_MS = 10 * 60_000;
+/** The stations' activity is read every five minutes, so a pointer or a click on the timeline moves in those steps. */
+const POINT_STEP_MS = 5 * 60_000;
 /** How long a tapped tooltip stays. */
 const TAP_TIP_MS = 3_000;
 const STATE_ICONS: Record<string, string> = { unlikely: "mdi:weather-night", possible: "mdi:aurora", likely: "mdi:aurora" };
@@ -644,7 +646,8 @@ export class AuroraFinlandCard extends LitElement {
         const moment = (event: MouseEvent) => {
             const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
             const share = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1);
-            return window.start + share * (window.end - window.start);
+            const at = window.start + share * (window.end - window.start);
+            return Math.round(at / POINT_STEP_MS) * POINT_STEP_MS;
         };
         // A tooltip for a mouse only: a tap holds the moment instead, and a tooltip would hide it under the finger.
         const move = (event: PointerEvent) => {
@@ -652,6 +655,9 @@ export class AuroraFinlandCard extends LitElement {
                 return;
             }
             const at = moment(event);
+            if (at === this.hovered) {
+                return;
+            }
             this.hovered = at;
             const activity = at <= now ? valueAt(points, at) : undefined;
             const cover = clouds.find((hour) => at >= hour.at && at < hour.at + HOUR_MS)?.cover;
