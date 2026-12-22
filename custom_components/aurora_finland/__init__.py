@@ -20,6 +20,7 @@ from .api import Files
 from .card import async_add_card_resource, async_remove_card_resource, async_serve_card
 from .const import CONF_WEATHER, DOMAIN
 from .coordinator import AuroraConfigEntry, AuroraRuntimeData, CloudCoordinator, KpCoordinator, StationCoordinator
+from .renames import async_follow_renames
 
 PLATFORMS = [Platform.SENSOR, Platform.EVENT]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -27,6 +28,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await async_serve_card(hass)
+    async_follow_renames(hass, DOMAIN)
     return True
 
 
@@ -37,11 +39,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: AuroraConfigEntry) -> bo
     kp = KpCoordinator(hass, entry, files)
     clouds = CloudCoordinator(hass, entry) if entry.data.get(CONF_WEATHER) else None
     await stations.async_config_entry_first_refresh()
-    # At startup the weather entity may not exist yet. The clouds are then read as soon as it appears.
-    weather_ready = clouds is not None and hass.states.get(clouds.weather) is not None
-    await asyncio.gather(kp.async_refresh(), *([clouds.async_refresh()] if clouds and weather_ready else []))
+    # At startup, or just after a rename, the weather entity may not exist yet. The clouds are then read as soon as it appears.
     if clouds:
         entry.async_on_unload(async_track_state_change_event(hass, clouds.weather, _weather_appeared(clouds)))
+    weather_ready = clouds is not None and hass.states.get(clouds.weather) is not None
+    await asyncio.gather(kp.async_refresh(), *([clouds.async_refresh()] if clouds and weather_ready else []))
 
     # The stations' devices name the place's as their parent, so it is registered before the platforms add them.
     place = dr.async_get(hass).async_get_or_create(

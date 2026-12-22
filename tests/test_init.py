@@ -296,3 +296,28 @@ async def test_station_without_a_reading_keeps_its_place(hass: HomeAssistant, fe
     kevo = hass.states.get(entity_id(hass, "sensor", f"{entry.entry_id}_KEV_r_index"))
     assert kevo is not None and kevo.state == "unknown"
     assert kevo.attributes["latitude"] == 69.76 and kevo.attributes["lower_limit"] == 55
+
+
+async def test_a_renamed_weather_entity_is_followed(hass: HomeAssistant, feeds: AiohttpClientMocker) -> None:
+    asked: list[str] = []
+
+    async def forecasts(call: ServiceCall) -> ServiceResponse:
+        weather = call.data["entity_id"]
+        asked.append(weather)
+        return {weather: {"forecast": [{"datetime": "2026-01-15T21:00:00+00:00", "cloud_coverage": 40}]}}
+
+    hass.services.async_register("weather", "get_forecasts", forecasts, supports_response=SupportsResponse.ONLY)
+    registry = er.async_get(hass)
+    registry.async_get_or_create("weather", "test", "example", suggested_object_id="example")
+    hass.states.async_set("weather.example", "cloudy")
+    entry = aurora_entry(hass, **{CONF_WEATHER: "weather.example"})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    registry.async_update_entity("weather.example", new_entity_id="weather.renamed")
+    hass.states.async_remove("weather.example")
+    hass.states.async_set("weather.renamed", "cloudy")
+    await hass.async_block_till_done()
+    assert entry.data[CONF_WEATHER] == "weather.renamed"
+    assert asked[-1] == "weather.renamed"
+    assert hass.states.get(entity_id(hass, "sensor", f"{entry.entry_id}_clouds_tonight")).state == "40"

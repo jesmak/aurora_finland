@@ -1,4 +1,4 @@
-/*! aurora-finland-card 2.0.0 | MIT License */
+/*! aurora-finland-card 2.0.1 | MIT License */
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __decorateClass = (decorators, target, key, kind) => {
@@ -1127,7 +1127,7 @@ function clock(at, timeZone) {
 }
 
 // src/const.ts
-var CARD_VERSION = "2.0.0";
+var CARD_VERSION = "2.0.1";
 
 // src/editor-parts.ts
 function helperOf(text, name, title = "") {
